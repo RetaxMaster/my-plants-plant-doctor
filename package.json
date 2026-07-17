@@ -1,0 +1,26 @@
+{
+  "name": "@retaxmaster/my-plants-plant-doctor",
+  "version": "0.1.0",
+  "description": "Claude-driven diagnostic agent that reasons about ONE sick plant and advises a remedy.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dump-context": "tsx scripts/dump-plant-context.ts",
+    "care-plan": "tsx scripts/read-care-plan.ts",
+    "move-cycles": "tsx scripts/move-cycles.ts",
+    "plant-edit": "tsx scripts/plant-edit.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@retaxmaster/my-plants-species-schema": "file:../my-plants-species-schema/retaxmaster-my-plants-species-schema-0.9.0.tgz",
+    "mysql2": "^3.11.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  }
+}
