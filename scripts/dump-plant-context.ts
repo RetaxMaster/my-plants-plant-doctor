@@ -1,0 +1,98 @@
+import { parseArgs } from 'node:util';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { toSpeciesSlug } from '@retaxmaster/my-plants-species-schema';
+import { connectToDb } from './lib/db.js';
+import { loadDoctorContext } from './lib/context.js';
+import { resolveSessionWorkspace } from './lib/workspace.js';
+import {
+  loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
+} from './lib/queries.js';
+import { buildContextMarkdown, type PlantContext, type TimelineItem } from './lib/context-build.js';
+import { samplePhotos, seedFromWorkspace, type EntryPhotos } from './lib/photo-sampler.js';
+import { downloadPhotosAtomic } from './lib/photo-download.js';
+
+// The context loader (spec §4.1/§4.2). Pinned to ONE plant: plantId comes from the injected context, never
+// an argument. Window default 3 months; --months N overrides; --full = whole history.
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { months: { type: 'string' }, full: { type: 'boolean' } } });
+  const ctx = loadDoctorContext();
+  const workspace = resolveSessionWorkspace();
+  const months: number | null = values.full ? null : Number(values.months ?? ctx.months ?? 3);
+  if (months !== null && (!Number.isInteger(months) || months < 1)) {
+    console.error('--months must be a positive integer'); process.exit(2);
+  }
+  const photosPerEntry = Number(process.env.PHOTOS_PER_ENTRY ?? 2);
+
+  const conn = await connectToDb();
+  try {
+    const plant = await loadPlantBundle(conn, ctx.plantId);
+    if (!plant) { console.error(`Plant ${ctx.plantId} not found`); process.exit(1); }
+    const speciesSlug = String(plant.species_slug);
+    const species = await loadSpecies(conn, speciesSlug);
+    const careRows = await loadCareEvents(conn, ctx.plantId, months);
+    const entryRows = await loadProgressEntries(conn, ctx.plantId, months);
+    const entryIds = entryRows.map((e) => String(e.id));
+    const photoRows = await loadProgressPhotos(conn, entryIds);
+
+    // Build the chronological timeline (care events + progress entries merged by date).
+    const timeline: TimelineItem[] = [
+      ...careRows.map((r) => ({ kind: 'care' as const, occurredOn: fmtDate(r.occurred_on), task: String(r.task), type: String(r.type), payload: r.payload ?? null })),
+      ...entryRows.map((r) => ({
+        kind: 'progress' as const, entryId: String(r.id), occurredOn: fmtDate(r.occurred_on), health: String(r.health),
+        observations: r.observations ?? null, sizeCm: r.size_cm ?? null,
+        tags: parseTags(r.tags), photoCount: photoRows.filter((p) => p.entry_id === r.id).length,
+      })),
+    ].sort((a, b) => a.occurredOn.localeCompare(b.occurredOn));
+
+    const plantContext: PlantContext = {
+      generatedAt: new Date().toISOString(),
+      window: { months },
+      plant: {
+        id: ctx.plantId, nickname: plant.nickname ?? null, speciesSlug,
+        scientificName: species ? String(species.scientific_name) : deriveScientific(speciesSlug),
+        profile: pickProfile(plant), place: pickPlace(plant), city: pickCity(plant),
+      },
+      species: species ? { recordJson: parseJson(species.record), blogBodyEn: species.body_en ?? species.body_es ?? null } : null,
+      timeline,
+    };
+
+    // Write the JSON + Markdown context.
+    const contextDir = join(workspace, 'context');
+    mkdirSync(contextDir, { recursive: true });
+    writeFileSync(join(contextDir, 'plant-context.json'), JSON.stringify(plantContext, null, 2) + '\n', 'utf8');
+    writeFileSync(join(contextDir, 'plant-context.md'), buildContextMarkdown(plantContext), 'utf8');
+
+    // Sample + download the photos, replacing context/photos ATOMICALLY via downloadPhotosAtomic (§4.2):
+    // it builds a temp sibling dir, downloads + writes index.json into it, then RENAME-swaps it over
+    // context/photos — so a reader/subagent only ever sees the PREVIOUS complete version or the NEW complete
+    // version, never a partial dir, and a mid-download failure leaves the prior context/photos untouched.
+    const entriesChrono: EntryPhotos[] = entryRows.map((e) => ({
+      entryId: String(e.id), occurredOn: fmtDate(e.occurred_on), health: String(e.health),
+      photos: photoRows.filter((p) => p.entry_id === e.id).map((p) => ({ imageUrl: String(p.image_url), sortOrder: Number(p.sort_order), status: String(p.status) })),
+    }));
+    const sampled = samplePhotos(entriesChrono, photosPerEntry, seedFromWorkspace(workspace));
+    const photosDir = join(contextDir, 'photos');
+    const downloaded = await downloadPhotosAtomic(photosDir, sampled);
+
+    console.log(`Wrote context for ${plantContext.plant.scientificName} (${timeline.length} timeline items, ${downloaded} photos).`);
+  } finally {
+    await conn.end();
+  }
+}
+
+function fmtDate(v: unknown): string { return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10); }
+function parseJson(v: unknown): unknown { return typeof v === 'string' ? JSON.parse(v) : v; }
+function parseTags(v: unknown): string[] { const j = parseJson(v); return Array.isArray(j) ? j.map(String) : []; }
+function deriveScientific(slug: string): string { void toSpeciesSlug; return slug.replace(/-/g, ' '); }
+function pickProfile(r: Record<string, unknown>) {
+  return { windowDistance: r.window_distance, growLight: r.grow_light, potType: r.pot_type, potSizeCm: r.pot_size_cm,
+    hasDrainage: r.has_drainage, soilMix: r.soil_mix, growthHabit: r.growth_habit, ageMonths: r.age_months, nearHeater: r.near_heater };
+}
+function pickPlace(r: Record<string, unknown>) {
+  return { name: r.place_name, indoor: r.indoor, lightType: r.light_type, climateControlled: r.climate_controlled,
+    humidityCharacter: r.humidity_character, indoorTempMinC: r.indoor_temp_min_c, indoorTempMaxC: r.indoor_temp_max_c, airflow: r.airflow };
+}
+function pickCity(r: Record<string, unknown>) { return { name: r.city_name, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone }; }
+
+main().catch((err) => { console.error(err); process.exit(1); });
