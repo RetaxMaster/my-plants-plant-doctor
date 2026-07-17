@@ -5,7 +5,7 @@ describe what they see, then loads what it needs, reasons about the plant's biog
 guide and live web research, and returns a **diagnosis + which care habits contributed + a remedy plan**. It
 can also help complete/correct the plant's record and adjust its care cadence.
 
-This is not a service you "start". It is operated by an agent (Claude Code, or Codex once Spec 2 lands): the
+This is not a service you "start". It is operated by an agent — Claude Code, or Codex (see "Codex parity" below): the
 `CLAUDE.md`/`AGENTS.md` in this repo is the operator's playbook, driving five subagents (in `.claude/agents/`)
 and a set of deterministic tools. It runs on the **same embedded agents-realtime engine** as the Knowledge
 Engine, registered as a second cwd/role, with a **per-session isolated workspace** and a per-session scoped
