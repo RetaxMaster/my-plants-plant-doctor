@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { samplePhotos, seedFromWorkspace, type EntryPhotos } from './photo-sampler.js';
+import { parsePhotosPerEntry, samplePhotos, seedFromWorkspace, type EntryPhotos } from './photo-sampler.js';
+
+describe('parsePhotosPerEntry', () => {
+  it('defaults to 2 when unset or empty', () => {
+    expect(parsePhotosPerEntry(undefined)).toBe(2);
+    expect(parsePhotosPerEntry('')).toBe(2);
+  });
+  it('accepts a valid non-negative integer override (including 0)', () => {
+    expect(parsePhotosPerEntry('4')).toBe(4);
+    expect(parsePhotosPerEntry('0')).toBe(0);
+  });
+  it('REJECTS a negative, a decimal, or a non-numeric value (never corrupts slice(0,count))', () => {
+    expect(() => parsePhotosPerEntry('-1')).toThrow(/non-negative integer/);
+    expect(() => parsePhotosPerEntry('2.5')).toThrow(/non-negative integer/);
+    expect(() => parsePhotosPerEntry('abc')).toThrow(/non-negative integer/); // Number('abc') → NaN
+    expect(() => parsePhotosPerEntry('NaN')).toThrow(/non-negative integer/);
+  });
+});
 
 function entry(id: string, occurredOn: string, health: string, n: number, statuses?: string[]): EntryPhotos {
   return {

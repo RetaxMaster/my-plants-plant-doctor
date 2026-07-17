@@ -10,6 +10,19 @@ export interface SampledPhoto {
   sortOrder: number;
 }
 
+// The per-entry photo cap is a cost/coverage control (default 2). Parse + VALIDATE the env override: a
+// non-integer or negative value would corrupt the sampler's `slice(0, count)` (e.g. -1 → slice(0,-1) selects
+// almost EVERY photo, defeating the cap), so reject anything but a non-negative integer (spec §4.2). Pure, so
+// it is directly unit-testable.
+export function parsePhotosPerEntry(raw: string | undefined, fallback = 2): number {
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new Error(`PHOTOS_PER_ENTRY must be a non-negative integer; got "${raw}".`);
+  }
+  return n;
+}
+
 // A tiny deterministic PRNG (mulberry32). "At random" must be a real sample, but seeded so a re-run within
 // a session is byte-stable and index.json never lies about which file is which (spec §4.2).
 function mulberry32(seed: number): () => number {

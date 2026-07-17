@@ -9,7 +9,7 @@ import {
   loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
 } from './lib/queries.js';
 import { buildContextMarkdown, type PlantContext, type TimelineItem } from './lib/context-build.js';
-import { samplePhotos, seedFromWorkspace, type EntryPhotos } from './lib/photo-sampler.js';
+import { parsePhotosPerEntry, samplePhotos, seedFromWorkspace, type EntryPhotos } from './lib/photo-sampler.js';
 import { downloadPhotosAtomic } from './lib/photo-download.js';
 
 // The context loader (spec §4.1/§4.2). Pinned to ONE plant: plantId comes from the injected context, never
@@ -22,12 +22,12 @@ async function main(): Promise<void> {
   if (months !== null && (!Number.isInteger(months) || months < 1)) {
     console.error('--months must be a positive integer'); process.exit(2);
   }
-  // The per-entry photo cap is a cost/coverage control (default 2). A non-integer or negative value would
-  // corrupt the sampler's `slice(0, count)` (e.g. -1 → slice(0,-1) selects almost EVERY photo, defeating the
-  // cap and its cost control), so reject anything but a non-negative integer.
-  const photosPerEntry = Number(process.env.PHOTOS_PER_ENTRY ?? 2);
-  if (!Number.isInteger(photosPerEntry) || photosPerEntry < 0) {
-    console.error(`PHOTOS_PER_ENTRY must be a non-negative integer; got "${process.env.PHOTOS_PER_ENTRY}".`);
+  // The per-entry photo cap (validated; a non-integer/negative override is rejected — see parsePhotosPerEntry).
+  let photosPerEntry: number;
+  try {
+    photosPerEntry = parsePhotosPerEntry(process.env.PHOTOS_PER_ENTRY);
+  } catch (err) {
+    console.error((err as Error).message);
     process.exit(2);
   }
 
