@@ -58,6 +58,24 @@ Run these from the doctor checkout (its cwd); each writes into the session works
 - **`care_plan_analyst`** — given `context/care-plan.json` + place + species, judges whether current care
   fits and whether a cadence move is warranted (proposes `{ task, intervalDays, reasoning }`; never executes).
 
+
+## Delegating on Codex (typed spawn contract)
+
+On Claude you invoke each subagent above with the `Task` tool and the subagent name. On Codex you drive the
+SAME five roles via a typed spawn — `agent_type` selects the role's `.codex/agents/<role>.toml` (generated
+from `.claude/agents/*.md`; never hand-edit a `.toml`). A spawn with NO `agent_type` is a generic agent with
+none of the doctor's doctrine. `task_name` is a unique execution label (never the role name); `fork_turns` is
+`"none"`. `multi_agent_v2` must be enabled and this checkout must be TRUSTED (see `README.md`).
+
+- `spawn_agent(task_name="photos_<plantId>_r1", agent_type="photo_analyst", message="Analyze the plant's progress photos for visible symptoms.", fork_turns="none")`
+- `spawn_agent(task_name="history_<plantId>_r1", agent_type="history_interpreter", message="Interpret the plant's care history and progress timeline.", fork_turns="none")`
+- `spawn_agent(task_name="pathology_<plantId>_r1", agent_type="pathology_researcher", message="Research candidate pathologies matching these symptoms.", fork_turns="none")`
+- `spawn_agent(task_name="remedy_<plantId>_r1", agent_type="remedy_researcher", message="Research remedies for the diagnosed condition.", fork_turns="none")`
+- `spawn_agent(task_name="careplan_<plantId>_r1", agent_type="care_plan_analyst", message="Cross-reference the computed care plan against the findings.", fork_turns="none")`
+
+Then `wait_agent(...)`. Each `agent_type` maps to an existing `.codex/agents/<role>.toml`; the delegation
+linter (`npm test`) checks this contract on both `CLAUDE.md` and `AGENTS.md`.
+
 ## A suggested diagnosis flow (adapt to the conversation)
 
 1. Load the context (`dump-context`) and, if care is in question, the plan (`care-plan`).

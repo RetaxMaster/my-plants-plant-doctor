@@ -61,3 +61,21 @@ photo pipeline run). Every tool is pinned to ONE plant via the injected `doctor-
 Standalone repo, committed to `main`, pushed to GitHub. Registering it as a workspace **submodule** and wiring
 the platform (engine role, per-session workspace, scoped token, the diagnose web view) is **Spec 3**; the
 Codex `.codex/` generation is **Spec 2**. This repo owns only its persona, tools, subagents, and tests.
+
+## Codex parity (subagents on both Claude and Codex)
+
+The five subagents are authored **once** as `.claude/agents/*.md` (the source of truth) and **generated**
+to `.codex/agents/*.toml` via `npm run agents:generate`. Drift is caught by `npm test` (which runs
+`agents:check` first), so the Codex projection can never silently diverge from the Claude source. Never
+hand-edit a `.toml`.
+
+- `.codex/config.toml` enables Codex's `multi_agent_v2` (typed `spawn_agent`/`wait_agent`).
+- Codex loads that config + the roles **only if this checkout is TRUSTED**: add
+  `[projects."<abs path to this checkout>"] trust_level = "trusted"` to `~/.codex/config.toml`
+  (or `$CODEX_HOME`). Without it, Codex ignores the repo's `.codex/`.
+- On Codex the operator delegates with the typed spawn contract documented in `CLAUDE.md`/`AGENTS.md`
+  (`agent_type` selects the role; `task_name` is a unique execution label; `fork_turns="none"`).
+
+`npm run agents:check-schema` is a **billable** live probe (never part of `npm test`) that certifies
+`spawn_agent` is exposed AND this repo's five roles actually load; it is run at each deploy to (re)write
+the per-engine verification record (`codex-roles-verified.json`, default-deny).
