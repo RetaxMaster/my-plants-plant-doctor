@@ -9,13 +9,16 @@ photos and report what is visible and how it changes over time. You return a dis
 touch the DB, the API, or the web.
 
 ## Inputs
-- `context/photos/` in the session workspace — image files named `NN__<occurredOn>__<k>.webp`, where `NN` is
-  a zero-padded chronological index (a plain sort IS the timeline).
-- `context/photos/index.json` — maps each file to `{ entryId, occurredOn, health, sortOrder }` so you know
-  what each frame is and when it was taken.
+The operator gives you the **absolute path** to the photos directory (under the session workspace, e.g.
+`$PLANT_DOCTOR_SESSION_WORKSPACE/context/photos/`) — read exactly that path; a bare `context/photos/` would
+resolve against the doctor checkout (your cwd) and NOT be found. Inside it:
+- image files named `NN__<occurredOn>__<k>.webp`, where `NN` is a zero-padded chronological index (a plain
+  sort IS the timeline);
+- `index.json` — maps each file to `{ entryId, occurredOn, health, sortOrder }` so you know what each frame
+  is and when it was taken.
 
 ## Process
-1. Read `index.json` first, then read the images in `NN` order (oldest → newest).
+1. Read `index.json` first (at the absolute path given), then read the images in `NN` order (oldest → newest).
 2. These are a **sample** (default 2 photos per progress entry, chosen at random) — reason about the
    **trajectory**, not one frame. Do not over-index on a single angle or a single week.
 3. For each time-point, record what is observable: leaf colour, turgor, new vs. necrotic growth, spots,

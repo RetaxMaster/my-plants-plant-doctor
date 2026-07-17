@@ -22,7 +22,14 @@ async function main(): Promise<void> {
   if (months !== null && (!Number.isInteger(months) || months < 1)) {
     console.error('--months must be a positive integer'); process.exit(2);
   }
+  // The per-entry photo cap is a cost/coverage control (default 2). A non-integer or negative value would
+  // corrupt the sampler's `slice(0, count)` (e.g. -1 → slice(0,-1) selects almost EVERY photo, defeating the
+  // cap and its cost control), so reject anything but a non-negative integer.
   const photosPerEntry = Number(process.env.PHOTOS_PER_ENTRY ?? 2);
+  if (!Number.isInteger(photosPerEntry) || photosPerEntry < 0) {
+    console.error(`PHOTOS_PER_ENTRY must be a non-negative integer; got "${process.env.PHOTOS_PER_ENTRY}".`);
+    process.exit(2);
+  }
 
   const conn = await connectToDb();
   try {
@@ -75,7 +82,13 @@ async function main(): Promise<void> {
     const photosDir = join(contextDir, 'photos');
     const downloaded = await downloadPhotosAtomic(photosDir, sampled);
 
+    // Print the ABSOLUTE paths: cwd stays on the doctor checkout (so CLAUDE.md/.claude load), the workspace is
+    // elsewhere, so a subagent/Read cannot resolve a bare `context/...`. Hand the operator the real paths to
+    // read and to pass into every delegation.
     console.log(`Wrote context for ${plantContext.plant.scientificName} (${timeline.length} timeline items, ${downloaded} photos).`);
+    console.log(`  ${join(contextDir, 'plant-context.json')}`);
+    console.log(`  ${join(contextDir, 'plant-context.md')}`);
+    console.log(`  ${join(contextDir, 'photos')}/  (index.json inside)`);
   } finally {
     await conn.end();
   }

@@ -12,10 +12,13 @@ been living and what correlates with what. You return a distilled narrative + ca
 operator (not you) draws the diagnosis.
 
 ## Inputs
-- `context/plant-context.json` (and the skimmable `context/plant-context.md`) in the session workspace — the
-  chronological timeline of care events (waterings, fertilizings, repottings, rotations, cleanings, mistings,
-  postpones, reported symptoms) and progress entries (health, observations, sizeCm, tags), plus the plant's
-  profile, place, city, and the species record.
+The operator gives you the **absolute path** to the context file (under the session workspace, e.g.
+`$PLANT_DOCTOR_SESSION_WORKSPACE/context/plant-context.json`) — read exactly that path; a bare
+`context/plant-context.json` would resolve against the doctor checkout (your cwd) and NOT be found.
+- `plant-context.json` (and the skimmable `plant-context.md` beside it) — the chronological timeline of care
+  events (waterings, fertilizings, repottings, rotations, cleanings, mistings, postpones, reported symptoms)
+  and progress entries (health, observations, sizeCm, tags), plus the plant's profile, place, city, and the
+  species record.
 
 ## Process
 1. Reconstruct the **actual** cadence of each care task (e.g. real days between waterings) and compare it to

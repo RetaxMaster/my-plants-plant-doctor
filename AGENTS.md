@@ -36,6 +36,14 @@ self-reference and H1 title. Change one → apply the same change to the other.
 
 Run these from the doctor checkout (its cwd); each writes into the session workspace.
 
+> **Paths are relative to the SESSION WORKSPACE, not your cwd.** Your cwd stays on the doctor checkout (so
+> this guide and `.claude/agents/` load), but every tool writes its `context/…` files into the session
+> workspace at the **absolute** path in `$PLANT_DOCTOR_SESSION_WORKSPACE` — a *different* directory. A bare
+> `context/plant-context.json` would resolve against the checkout and NOT be found. So the `context/…` names
+> below are shorthand for **`$PLANT_DOCTOR_SESSION_WORKSPACE/context/…`**: the tools print the absolute path
+> they wrote, and you MUST **read those absolute paths** and **pass absolute paths in every delegation
+> message** — a subagent runs with the same checkout cwd and cannot resolve a bare relative path either.
+
 - `npm run dump-context [-- --months N | --full]` — the plant's **context**: plant + profile + place + city,
   the species record + curated guide, the **care-action history**, and the **progress journal**, written as
   `context/plant-context.json` (+ a skimmable `.md`) ordered as a timeline. It also downloads a **sample of

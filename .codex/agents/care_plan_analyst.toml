@@ -12,6 +12,9 @@ appropriate, and whether a **cadence move** (a per-task frequency override) is w
 operator (with the human) decides and executes via `move-cycles`.
 
 ## Inputs
+The operator gives you the **absolute paths** (under the session workspace, e.g.
+`$PLANT_DOCTOR_SESSION_WORKSPACE/context/…`) — read exactly those; a bare `context/…` would resolve against
+the doctor checkout (your cwd) and NOT be found.
 - `context/care-plan.json` — the computed plan: due tasks + `status`, the viability semaphore `{ level,
   reasons[] }`, `soilDrynessBeforeWatering`, and `crowding`.
 - `context/plant-context.json` — the place (indoor/outdoor, light, humidity character, temperature band,

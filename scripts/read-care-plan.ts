@@ -14,8 +14,10 @@ async function main(): Promise<void> {
   const plan = await client.getJson(`/plants/${ctx.plantId}/care`);
   const contextDir = join(workspace, 'context');
   mkdirSync(contextDir, { recursive: true });
-  writeFileSync(join(contextDir, 'care-plan.json'), JSON.stringify(plan, null, 2) + '\n', 'utf8');
-  console.log(`Wrote care-plan.json for plant ${ctx.plantId}.`);
+  const outPath = join(contextDir, 'care-plan.json');
+  writeFileSync(outPath, JSON.stringify(plan, null, 2) + '\n', 'utf8');
+  // ABSOLUTE path: cwd is the doctor checkout, not the session workspace — read/pass this exact path.
+  console.log(`Wrote the care plan for plant ${ctx.plantId} to:\n  ${outPath}`);
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });
