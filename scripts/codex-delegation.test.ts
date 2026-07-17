@@ -57,7 +57,7 @@ describe("typed Codex delegation contract", () => {
   });
 });
 
-describe("the real KE repo delegation contract", () => {
+describe("the real doctor repo delegation contract", () => {
   it("documents a valid typed spawn for every generated role", () => {
     const roles = readdirSync(path.join(REPO_ROOT, ".codex/agents"))
       .filter((f) => f.endsWith(".toml"))

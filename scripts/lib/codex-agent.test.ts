@@ -77,7 +77,7 @@ describe("assertCodexAgentName", () => {
 });
 
 describe("sandboxModeForTools", () => {
-  it("maps the KE read-only sets, order-independent", () => {
+  it("maps the read-only tool sets, order-independent", () => {
     expect(sandboxModeForTools(["Read"], "x.md")).toBe("read-only");
     expect(sandboxModeForTools(["WebSearch", "WebFetch", "Read"], "x.md")).toBe("read-only");
     expect(sandboxModeForTools(["Read", "WebFetch", "WebSearch"], "x.md")).toBe("read-only");
