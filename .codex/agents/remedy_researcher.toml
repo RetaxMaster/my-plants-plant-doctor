@@ -24,6 +24,6 @@ and cheap in context.
 ## Output (a distilled report)
 - Concrete actions: **what to do, how, over what timeframe, and what to avoid.**
 - If a watering/light/humidity cadence change is implied, say so plainly (the operator decides whether to act
-  on it via the care-plan analyst + `move-cycles`).
+  on it via the care-plan analyst, and the owner approves any change).
 - A `## Sources` list of the real URLs you actually opened. Never invent a URL.
 """

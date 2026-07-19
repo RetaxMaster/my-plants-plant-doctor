@@ -30,8 +30,8 @@ Each frequency-bearing task (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEA
 `PROGRESS`) is scheduled around a species-derived **base interval**. A plant may carry a per-task
 **override** (`PlantTaskFrequency.intervalDays`) that **replaces** that base interval. The learned
 personalization multipliers and the environmental modulators still apply **on top** — the override moves the
-*baseline the plant is scheduled around*, not the personalization. The doctor sets/clears it via
-`move-cycles` (`PUT`/`DELETE /plants/:id/frequency`) — always after confirming with the owner in the chat.
+*baseline the plant is scheduled around*, not the personalization. The doctor never sets it directly: it
+**proposes** a `frequency.set` / `frequency.clear` operation via `propose`, and the owner approves it.
 
 ## What the doctor must never do
 Change any constant, factor, formula, or threshold in the engine. The doctor only reads the plan and writes

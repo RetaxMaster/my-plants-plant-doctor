@@ -7,8 +7,7 @@
   "scripts": {
     "dump-context": "tsx scripts/dump-plant-context.ts",
     "care-plan": "tsx scripts/read-care-plan.ts",
-    "move-cycles": "tsx scripts/move-cycles.ts",
-    "plant-edit": "tsx scripts/plant-edit.ts",
+    "propose": "tsx scripts/propose.ts",
     "agents:generate": "tsx scripts/generate-codex-agents.ts",
     "agents:check": "tsx scripts/generate-codex-agents.ts --check",
     "agents:check-schema": "tsx scripts/check-codex-spawn-schema.ts",

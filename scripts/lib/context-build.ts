@@ -105,7 +105,8 @@ export function buildContextMarkdown(ctx: PlantContext): string {
     if (item.kind === 'care') {
       lines.push(`- \`${item.occurredOn}\` **care/${item.task}** ${item.type}${item.payload ? ` — ${JSON.stringify(item.payload)}` : ''}`);
     } else {
-      // Surface the entryId so the operator can `plant-edit progress --entry <id>` straight from the timeline.
+      // Surface the entryId so the operator can propose a `progress.update` / `progress.delete` for that
+      // entry straight from the timeline.
       const bits = [`entry=${item.entryId}`, `health=${item.health}`];
       if (item.sizeCm != null) bits.push(`size=${item.sizeCm}cm`);
       if (item.tags.length) bits.push(`tags=[${item.tags.join(', ')}]`);
