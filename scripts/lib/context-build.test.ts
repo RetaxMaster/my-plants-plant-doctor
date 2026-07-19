@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { buildContextMarkdown, type PlantContext } from './context-build.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildContextMarkdown, buildTrackingSummary, toIsoDate, type PlantContext } from './context-build.js';
 
 const ctx: PlantContext = {
   generatedAt: '2026-07-16T00:00:00.000Z',
   window: { months: 3 },
-  plant: { id: 'p1', nickname: 'Randy', speciesSlug: 'nephrolepis-biserrata', scientificName: 'Nephrolepis biserrata',
-    profile: { potType: 'plastic', hasDrainage: true }, place: { name: 'Study', indoor: true }, city: { name: 'CDMX', timezone: 'America/Mexico_City' } },
+  plant: {
+    id: 'p1', nickname: 'Randy', speciesSlug: 'nephrolepis-biserrata', scientificName: 'Nephrolepis biserrata',
+    acquiredOn: '2024-03-11', coverImageUrl: 'https://cdn.test/randy.jpg',
+    profile: {
+      windowDistance: 'NEAR', growLight: false, potType: 'plastic', potSizeCm: 18, hasDrainage: true,
+      soilMix: 'peat', growthHabit: 'UPRIGHT', ageMonths: 48, nearHeater: false,
+    },
+    place: { name: 'Study', indoor: true }, city: { name: 'CDMX', timezone: 'America/Mexico_City' },
+  },
   species: { recordJson: { watering: { soilDrynessBeforeWatering: 'top-inch-dry' } }, blogBodyEn: '# Boston fern\nCare.' },
+  tracking: { trackingStartedOn: '2026-01-04', totalCareEvents: 41, totalProgressEntries: 12 },
   timeline: [
     { kind: 'care', occurredOn: '2026-05-01', task: 'WATER', type: 'DONE', payload: null },
     { kind: 'progress', entryId: 'entry-2', occurredOn: '2026-05-08', health: 'POOR', observations: 'lower fronds browning', sizeCm: 30, tags: ['YELLOWING_LEAVES'], photoCount: 2 },
@@ -22,7 +30,143 @@ describe('buildContextMarkdown', () => {
     expect(md.indexOf('2026-05-01')).toBeLessThan(md.indexOf('2026-05-08'));
     expect(md).toContain('lower fronds browning');
     expect(md).toContain('YELLOWING_LEAVES');
-    // The entry id must be reachable from the timeline so a photo-less entry is still editable (spec §4.5).
+    // The entry id must be reachable from the timeline so a photo-less entry is still proposable (spec §4.5).
     expect(md).toContain('entry-2');
+  });
+
+  it('surfaces the stored constants the queries used to drop (spec §7.1)', () => {
+    const md = buildContextMarkdown(ctx);
+    expect(md).toContain('2024-03-11');                  // acquiredOn
+    expect(md).toContain('https://cdn.test/randy.jpg');  // coverImageUrl
+  });
+
+  it('renders all 9 profile fields', () => {
+    const md = buildContextMarkdown(ctx);
+    for (const f of ['windowDistance', 'growLight', 'potType', 'potSizeCm', 'hasDrainage', 'soilMix', 'growthHabit', 'ageMonths', 'nearHeater']) {
+      expect(md).toContain(f);
+    }
+  });
+
+  it('ALWAYS renders the tracking notice, and states it is NOT a source of age', () => {
+    const md = buildContextMarkdown(ctx);
+    expect(md).toContain('2026-01-04');
+    expect(md).toContain('41');
+    expect(md).toContain('12');
+    expect(md).toContain('NOT plant age');
+    expect(md).toContain('ageMonths');
+  });
+
+  it('renders the notice even when the window is the full history', () => {
+    const md = buildContextMarkdown({ ...ctx, window: { months: null } });
+    expect(md).toContain('NOT plant age');
+    expect(md).toContain('2026-01-04');
+  });
+
+  it('renders a plant with no history at all without pretending it has one', () => {
+    const md = buildContextMarkdown({
+      ...ctx,
+      tracking: { trackingStartedOn: null, totalCareEvents: 0, totalProgressEntries: 0 },
+    });
+    expect(md).toContain('no history recorded');
+    expect(md).toContain('NOT plant age');
+  });
+
+  it('renders the stored constants as an em dash when the record has none', () => {
+    const md = buildContextMarkdown({
+      ...ctx,
+      plant: { ...ctx.plant, acquiredOn: null, coverImageUrl: null },
+    });
+    expect(md).toContain('**Acquired on:** —');
+    expect(md).toContain('**Cover image:** —');
+  });
+});
+
+describe('buildTrackingSummary', () => {
+  it('normalizes a DB row into the typed summary', () => {
+    expect(buildTrackingSummary({
+      tracking_started_on: '2026-01-04', total_care_events: 41, total_progress_entries: 12,
+    })).toEqual({ trackingStartedOn: '2026-01-04', totalCareEvents: 41, totalProgressEntries: 12 });
+  });
+
+  // The driver does NOT hand back a string. Verified against the real MariaDB: a DATE column arrives as a
+  // JS Date built at the PROCESS-LOCAL midnight of that calendar day. A fixture that only feeds a string
+  // exercises a shape production never produces, so it would stay green while the real path was broken.
+  it('normalizes the Date the mysql2 driver actually returns for a DATE column', () => {
+    expect(buildTrackingSummary({
+      tracking_started_on: new Date(2026, 0, 4), total_care_events: 41, total_progress_entries: 12,
+    })).toEqual({ trackingStartedOn: '2026-01-04', totalCareEvents: 41, totalProgressEntries: 12 });
+  });
+
+  it('yields trackingStartedOn: null for a plant with no history (spec §10)', () => {
+    expect(buildTrackingSummary({
+      tracking_started_on: null, total_care_events: 0, total_progress_entries: 0,
+    })).toEqual({ trackingStartedOn: null, totalCareEvents: 0, totalProgressEntries: 0 });
+  });
+
+  it('treats a missing row as an empty record rather than throwing', () => {
+    expect(buildTrackingSummary(null)).toEqual({
+      trackingStartedOn: null, totalCareEvents: 0, totalProgressEntries: 0,
+    });
+  });
+
+  // The counts arrive from MariaDB's COUNT(*) as numbers, but a driver or config change could deliver them
+  // as strings; Number() must absorb that rather than emitting "41" into the agent's context.
+  it('coerces the all-time counts to numbers', () => {
+    expect(buildTrackingSummary({
+      tracking_started_on: null, total_care_events: '41', total_progress_entries: '12',
+    })).toEqual({ trackingStartedOn: null, totalCareEvents: 41, totalProgressEntries: 12 });
+  });
+});
+
+// ─── The calendar-day regression this workspace has already shipped once ─────────────────────────
+// A MariaDB DATE column is a bare calendar day: no time, no timezone. The mysql2 driver wraps it in a JS
+// Date at PROCESS-LOCAL midnight (verified against the real DB), so the ONLY lossless way to read it back
+// is with the same LOCAL calendar parts the driver used. Reading UTC parts instead
+// (`toISOString().slice(0, 10)`, the previous implementation) agrees with local parts ONLY at offsets <= 0:
+// it was correct solely because the author happens to live at UTC-6.
+//
+// These tests pin POSITIVE offsets, where the two disagree. Without that pin the regression comes back
+// invisibly — at UTC-6 the broken and the correct implementation are indistinguishable.
+describe('toIsoDate — a DATE column is a calendar day, not an instant', () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => { process.env.TZ = originalTz; });
+
+  it('normalizes both a Date and a string to YYYY-MM-DD', () => {
+    expect(toIsoDate('2026-05-08T00:00:00.000Z')).toBe('2026-05-08');
+    expect(toIsoDate(new Date(2026, 4, 8))).toBe('2026-05-08');
+  });
+
+  it('zero-pads single-digit months and days', () => {
+    expect(toIsoDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+
+  it('passes a YYYY-MM-DD string straight through', () => {
+    expect(toIsoDate('2026-01-04')).toBe('2026-01-04');
+  });
+
+  describe.each([
+    ['Asia/Tokyo', 'UTC+9'],
+    ['Pacific/Kiritimati', 'UTC+14'],
+    ['Europe/Madrid', 'UTC+1/+2'],
+  ])('at %s (%s) — where UTC parts and local parts disagree', (tz) => {
+    beforeEach(() => { process.env.TZ = tz; });
+
+    it('renders the calendar day the driver stored, NOT the UTC day of the instant', () => {
+      // Exactly what mysql2 hands back for a DATE column holding 2026-06-01.
+      const fromDriver = new Date(2026, 5, 1);
+      expect(toIsoDate(fromDriver)).toBe('2026-06-01');
+      // Proof the pin bites: the previous implementation returns the PREVIOUS day here.
+      expect(fromDriver.toISOString().slice(0, 10)).toBe('2026-05-31');
+    });
+
+    it('does not shift a year boundary backwards', () => {
+      expect(toIsoDate(new Date(2026, 0, 1))).toBe('2026-01-01');
+    });
+
+    it('flows through buildTrackingSummary unshifted', () => {
+      expect(buildTrackingSummary({
+        tracking_started_on: new Date(2026, 5, 1), total_care_events: 1, total_progress_entries: 0,
+      }).trackingStartedOn).toBe('2026-06-01');
+    });
   });
 });

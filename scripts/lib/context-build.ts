@@ -1,23 +1,72 @@
 export interface TimelineCareEvent { kind: 'care'; occurredOn: string; task: string; type: string; payload: unknown; }
 export interface TimelineProgressEntry {
-  // `entryId` is REQUIRED on every progress item (spec §4.5): `plant-edit progress --entry <entryId>` targets
-  // an existing entry, and the doctor must be able to reference ANY entry — including one whose photos were
-  // not sampled/downloaded (photos/index.json only carries the ids of sampled entries). Dropping it here
-  // would make photo-less entries un-editable.
+  // `entryId` is REQUIRED on every progress item (spec §4.5): the propose tool's `progress.update` /
+  // `progress.delete` operations target an existing entry, and the doctor must be able to reference ANY
+  // entry — including one whose photos were not sampled/downloaded (photos/index.json only carries the ids
+  // of sampled entries). Dropping it here would make photo-less entries un-proposable.
   kind: 'progress'; entryId: string; occurredOn: string; health: string; observations: string | null;
   sizeCm: number | null; tags: string[]; photoCount: number;
 }
 export type TimelineItem = TimelineCareEvent | TimelineProgressEntry;
+
+// The always-present tracking notice (spec §7.1). Computed over the ENTIRE record, never the window.
+export interface TrackingSummary {
+  trackingStartedOn: string | null;
+  totalCareEvents: number;
+  totalProgressEntries: number;
+}
 
 export interface PlantContext {
   generatedAt: string;
   window: { months: number | null };
   plant: {
     id: string; nickname: string | null; speciesSlug: string; scientificName: string | null;
+    // Stored constants (spec §7.1): read directly, NEVER inferred from the timeline and never windowed.
+    acquiredOn: string | null; coverImageUrl: string | null;
     profile: Record<string, unknown>; place: Record<string, unknown>; city: Record<string, unknown>;
   };
   species: { recordJson: unknown; blogBodyEn: string | null } | null;
+  tracking: TrackingSummary;
   timeline: TimelineItem[];
+}
+
+// The ONE date normalizer for this repo (moved out of dump-plant-context.ts so there is a single
+// implementation, per the workspace's fork-prevention rule).
+//
+// ⚠️ Every date this repo formats — occurred_on, acquired_on, tracking_started_on — is a MariaDB DATE
+// column: a bare CALENDAR DAY with no time and no timezone. The mysql2 driver wraps it in a JS Date at the
+// PROCESS-LOCAL midnight of that day (verified against the real database). Reading it back therefore means
+// reading the SAME local calendar parts the driver used — a lossless round-trip, not a conversion.
+//
+// The previous implementation used `toISOString().slice(0, 10)`, i.e. the UTC parts. That agrees with the
+// local parts only at offsets <= 0, so it was correct solely because this workspace's author lives at
+// UTC-6. At ANY positive offset — a plant in a European or Asian place-city, or a server running UTC ahead
+// of the stored day — it silently returned the PREVIOUS day, shifting every date in the agent's context
+// and every date it reasons about. This is the same UTC-calendar-day defect the web shipped in 2026-07 and
+// the API caught again in phase 3; it is a defect on sight in this workspace. Fixed here, pinned by tests
+// at positive offsets (see context-build.test.ts).
+//
+// NOTE: this is deliberately NOT the plant's place-city timezone. A DATE column is already a calendar day;
+// there is nothing to resolve into a timezone, and doing so would reintroduce a shift. The place-city
+// timezone is what you need for the DIFFERENT operation of collapsing an INSTANT to a day (what the API's
+// `startOfTodayUtc(tz)` does) — not for reading a day that was already stored as one.
+export function toIsoDate(v: unknown): string {
+  if (v instanceof Date) {
+    const y = v.getFullYear();
+    const m = String(v.getMonth() + 1).padStart(2, '0');
+    const d = String(v.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(v).slice(0, 10);
+}
+
+export function buildTrackingSummary(row: Record<string, unknown> | null | undefined): TrackingSummary {
+  const raw = row?.tracking_started_on;
+  return {
+    trackingStartedOn: raw === null || raw === undefined ? null : toIsoDate(raw),
+    totalCareEvents: Number(row?.total_care_events ?? 0),
+    totalProgressEntries: Number(row?.total_progress_entries ?? 0),
+  };
 }
 
 // Render the JSON context as a human-skimmable Markdown "biography" the operator + subagents can read as a
@@ -29,6 +78,22 @@ export function buildContextMarkdown(ctx: PlantContext): string {
   if (p.nickname) lines.push(`**Nickname:** ${p.nickname}`);
   lines.push(`**Plant id:** ${p.id}  ·  **Species slug:** ${p.speciesSlug}`);
   lines.push(`**Window:** ${ctx.window.months === null ? 'full history' : `${ctx.window.months} months`}  ·  **Generated:** ${ctx.generatedAt}`);
+  lines.push(`**Acquired on:** ${p.acquiredOn ?? '—'}  ·  **Cover image:** ${p.coverImageUrl ?? '—'}`);
+  lines.push('');
+  // ALWAYS rendered, whatever the window: it tells the agent how much history it is NOT seeing, so it can
+  // decide to reload with --full. It is NOT age — see the warning below (spec §7.1).
+  lines.push('## Tracking window');
+  const t = ctx.tracking;
+  lines.push(
+    t.trackingStartedOn === null
+      ? '**Tracking started on:** — (no history recorded)'
+      : `**Tracking started on:** ${t.trackingStartedOn}`,
+  );
+  lines.push(`**Care events (entire record):** ${t.totalCareEvents}  ·  **Progress entries (entire record):** ${t.totalProgressEntries}`);
+  lines.push('');
+  lines.push('> Time tracked is **NOT plant age**. `trackingStartedOn` is the earliest event ever recorded for');
+  lines.push('> this plant — a four-year-old plant registered yesterday has one day of history. Age comes ONLY');
+  lines.push('> from `profile.ageMonths` and `plant.acquiredOn`. Never infer age from this section.');
   lines.push('');
   lines.push('## Place & profile');
   lines.push('```json');
