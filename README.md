@@ -47,15 +47,28 @@ cp .env.example .env   # then edit DB_* to point at your MariaDB
 ```bash
 npm run dump-context   # DB-direct context loader + photo sampling/download (read)
 npm run care-plan      # fetch the computed care plan GET /plants/:id/care (read)
-npm run move-cycles    # set/clear the per-plant cadence override PUT/DELETE /plants/:id/frequency (write)
-npm run plant-edit     # correct/complete the profile or a progress entry via the API (write)
+npm run propose        # record a WRITE PROPOSAL the owner approves in the app (the ONLY write path)
 npm test               # vitest
 npm run typecheck      # tsc --noEmit
 ```
 
-Reads go **direct to the DB** (fast, cannot corrupt); writes go **through the API** (validation + recompute +
-photo pipeline run). Every tool is pinned to ONE plant via the injected `doctor-context.json`. Full workflow:
-`CLAUDE.md`.
+### The write model: proposals, not writes
+
+The doctor has **no** direct write access. Its scoped token is refused by every domain-mutating endpoint;
+the single write endpoint it can reach records a **proposal** — a structured list of operations plus a
+summary — which the owner approves or declines in the app. The API, never the agent, performs the write.
+
+`npm run propose` builds and submits that proposal. The response tells the agent the proposal is `PENDING`,
+which is its signal to end the turn: no agent run ever waits on a human. A declined, expired or failed
+proposal is reported back to the agent as a `[system]` line at the start of its next turn.
+
+An opt-in per-session **Dangerously Skip Permissions** mode auto-applies proposals; the agent can read that
+setting but has no path to change it, and every auto-applied proposal is still recorded with its structured
+operations for audit.
+
+Reads go **direct to the DB** (fast, cannot corrupt); the one write path goes **through the API's proposal
+mediator**, so validation, the owner's approval, and recompute all happen server-side. Every tool is pinned
+to ONE plant via the injected `doctor-context.json`. Full workflow: `CLAUDE.md`.
 
 ## How it is developed
 Standalone repo, committed to `main`, pushed to GitHub. Registering it as a workspace **submodule** and wiring
