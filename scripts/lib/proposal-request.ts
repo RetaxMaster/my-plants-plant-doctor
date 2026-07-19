@@ -271,10 +271,32 @@ export function buildProposalRequest(
   assertNoOverlap(validated);
 
   const body = { summary, operations: validated };
+  assertSerializedBound(body);
+
+  return { path: `/plants/${plantId}/diagnose/sessions/${sessionId}/proposals`, body };
+}
+
+/**
+ * Mirror of the API's `assertSerializedBound` for the request body (spec §5.5.1).
+ *
+ * ⚠️ This is a BACKSTOP, and it is currently UNREACHABLE through the operation union: every field that
+ * can carry bulk is individually capped (`observations` ≤ 2000, `summary` ≤ 500, `nickname` ≤ 120, the
+ * profile values are closed enums), and ≤ 10 operations of maximum size come to roughly 20 KB — a third
+ * of the limit. It stays because the per-field caps are the only reason that holds: raising one, or
+ * adding an operation with a large field, silently makes the limit reachable, and the guard is what
+ * turns that into an actionable local error instead of an opaque 400 from the server.
+ *
+ * It is exported so it can be tested DIRECTLY at the boundary. It cannot be exercised through
+ * `buildProposalRequest` — no legal input reaches the limit — so a test that went through the builder
+ * could only ever assert that valid payloads are accepted, which proves nothing about the bound. (That
+ * is precisely what the previous version of this test did: it was titled "rejects a body over the cap"
+ * and contained only `not.toThrow` assertions, so deleting the check left it green.)
+ */
+export function assertSerializedBound(body: unknown): void {
   const bytes = Buffer.byteLength(JSON.stringify(body));
   if (bytes > MAX_SERIALIZED_BYTES) {
     fail(`The proposal is ${bytes} bytes serialized, over the ${MAX_SERIALIZED_BYTES}-byte limit. Shorten the observations or split it across turns.`);
   }
-
-  return { path: `/plants/${plantId}/diagnose/sessions/${sessionId}/proposals`, body };
 }
+
+export { MAX_SERIALIZED_BYTES };

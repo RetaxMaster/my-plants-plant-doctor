@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildProposalRequest, parseProposalInput, type ProposalOperation } from './proposal-request.js';
-import { PROGRESS_TAG_KEYS } from './operation-fields.js';
+import { assertSerializedBound, buildProposalRequest, MAX_SERIALIZED_BYTES, parseProposalInput, type ProposalOperation } from './proposal-request.js';
+import { MAX_OBSERVATIONS, PROGRESS_TAG_KEYS } from './operation-fields.js';
 
 const ok: ProposalOperation[] = [{ type: 'profile.update', potType: 'terracotta' }];
 
@@ -91,16 +91,34 @@ describe('size bounds (spec §5.5.1)', () => {
     expect(() => buildProposalRequest('p1', 's1', { summary: 'x', operations: many })).toThrow(/at most 10/);
   });
 
-  // The API also caps the SERIALIZED body at 64 KiB (assertSerializedBound). Without this the agent can
-  // build a legal-looking 10-operation proposal and receive an opaque 400 it cannot act on.
-  it('rejects a body over the API 64 KiB serialized cap', () => {
-    const huge = [{ type: 'progress.create', health: 'GOOD', observations: 'x'.repeat(1999) }] as ProposalOperation[];
-    const many = Array.from({ length: 10 }, () => huge[0]);
-    // 10 × ~2 KB of observations is under the cap; the cap bites on a summary + operations blowout.
-    expect(() => buildProposalRequest('p1', 's1', { summary: 'x'.repeat(500), operations: many })).not.toThrow();
-    expect(() => buildProposalRequest('p1', 's1', {
-      summary: 'x', operations: [{ type: 'plant.update', nickname: 'n'.repeat(120) }],
-    })).not.toThrow();
+  // ⚠️ THIS TEST USED TO PROVE NOTHING. It was titled "rejects a body over the API 64 KiB serialized
+  // cap" and contained only `not.toThrow` assertions — it never built an over-limit body, so deleting
+  // the size check entirely left it green. Two separate properties were being conflated; they are now
+  // asserted separately, and the second one goes through the guard DIRECTLY because no legal input can
+  // reach it (every bulk-bearing field is individually capped — see assertSerializedBound's comment).
+  it('accepts a maximal-but-legal proposal — the per-field caps keep it far under the byte limit', () => {
+    const maxOp = { type: 'progress.create', health: 'GOOD', observations: 'x'.repeat(MAX_OBSERVATIONS) } as ProposalOperation;
+    const many = Array.from({ length: 10 }, () => maxOp);
+    const req = buildProposalRequest('p1', 's1', { summary: 'x'.repeat(500), operations: many });
+    const bytes = Buffer.byteLength(JSON.stringify(req.body));
+    expect(bytes).toBeLessThan(MAX_SERIALIZED_BYTES);
+    // Pinned so that raising a per-field cap (or adding a bulk field) shows up here as a real change in
+    // headroom rather than silently making the backstop reachable for the first time in production.
+    expect(bytes).toBeGreaterThan(20_000);
+  });
+
+  it('rejects a body over the 64 KiB serialized cap, at the exact boundary', () => {
+    // `JSON.stringify({ a: '<n chars>' })` is `{"a":"…"}` — an 8-byte envelope — so the padding is
+    // target - 8. The fixture's size is PROVEN, not assumed: an approximate fixture cannot distinguish
+    // `>` from `>=`, and an off-by-one there rejects a legal proposal at exactly the size real payloads
+    // are most likely to land on.
+    const sized = (target: number) => {
+      const value = { a: 'x'.repeat(target - 8) };
+      expect(Buffer.byteLength(JSON.stringify(value))).toBe(target);
+      return value;
+    };
+    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES))).not.toThrow();
+    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES + 1))).toThrow(/64|65536|limit/);
   });
 });
 
