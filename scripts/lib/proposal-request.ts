@@ -270,32 +270,37 @@ export function buildProposalRequest(
   const validated = operations.map((op, i) => validateOperation(op, i));
   assertNoOverlap(validated);
 
-  const body = { summary, operations: validated };
-  assertSerializedBound(body);
+  // Bound `operations` — the SAME unit the API bounds. The API applies the 64 KiB limit to `operations`
+  // and to `snapshot` SEPARATELY (`assertSerializedBound(operations, 'operations')`), not to the whole
+  // request body, so measuring the body here would reject payloads the server accepts: a needless
+  // divergence in the self-limiting direction, but a divergence with no reason to exist.
+  assertSerializedBound(validated, 'operations');
 
+  const body = { summary, operations: validated };
   return { path: `/plants/${plantId}/diagnose/sessions/${sessionId}/proposals`, body };
 }
 
 /**
- * Mirror of the API's `assertSerializedBound` for the request body (spec §5.5.1).
+ * Mirror of the API's `assertSerializedBound` (spec §5.5.1) — 64 KiB of SERIALIZED JSON.
  *
- * ⚠️ This is a BACKSTOP, and it is currently UNREACHABLE through the operation union: every field that
- * can carry bulk is individually capped (`observations` ≤ 2000, `summary` ≤ 500, `nickname` ≤ 120, the
- * profile values are closed enums), and ≤ 10 operations of maximum size come to roughly 20 KB — a third
- * of the limit. It stays because the per-field caps are the only reason that holds: raising one, or
- * adding an operation with a large field, silently makes the limit reachable, and the guard is what
- * turns that into an actionable local error instead of an opaque 400 from the server.
+ * ⚠️ CORRECTED (tail review, round 2). An earlier version of this comment claimed the limit was
+ * UNREACHABLE through the operation union, reasoning that every bulk field is individually capped
+ * (`observations` ≤ 2000, `summary` ≤ 500, `nickname` ≤ 120, profile values are closed enums) so ten
+ * maximal operations came to roughly 20 KB. **That reasoning counted CHARACTERS as BYTES and is wrong.**
  *
- * It is exported so it can be tested DIRECTLY at the boundary. It cannot be exercised through
- * `buildProposalRequest` — no legal input reaches the limit — so a test that went through the builder
- * could only ever assert that valid payloads are accepted, which proves nothing about the bound. (That
- * is precisely what the previous version of this test did: it was titled "rejects a body over the cap"
- * and contained only `not.toThrow` assertions, so deleting the check left it green.)
+ * `String.length` is UTF-16 code units; `JSON.stringify` escapes control characters as `\uXXXX`, six
+ * bytes each. A perfectly legal 2000-character `observations` made of control characters serializes to
+ * 12,002 bytes — and ten of them to ~121 KB, nearly TWICE the cap. Non-ASCII text (any accented or CJK
+ * content, which this app's Spanish-speaking owner will produce routinely) inflates it too, just less
+ * dramatically. So the limit is reachable through the ordinary public builder, and this is a live guard
+ * rather than a backstop.
+ *
+ * Exported so the boundary can be asserted directly as well as through the builder.
  */
-export function assertSerializedBound(body: unknown): void {
-  const bytes = Buffer.byteLength(JSON.stringify(body));
+export function assertSerializedBound(value: unknown, label: string): void {
+  const bytes = Buffer.byteLength(JSON.stringify(value ?? null));
   if (bytes > MAX_SERIALIZED_BYTES) {
-    fail(`The proposal is ${bytes} bytes serialized, over the ${MAX_SERIALIZED_BYTES}-byte limit. Shorten the observations or split it across turns.`);
+    fail(`The proposal's ${label} is ${bytes} bytes serialized, over the ${MAX_SERIALIZED_BYTES}-byte limit. Note that accented characters cost more than one byte and control characters cost six. Shorten the observations or split it across turns.`);
   }
 }
 

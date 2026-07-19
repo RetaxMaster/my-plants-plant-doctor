@@ -91,23 +91,41 @@ describe('size bounds (spec §5.5.1)', () => {
     expect(() => buildProposalRequest('p1', 's1', { summary: 'x', operations: many })).toThrow(/at most 10/);
   });
 
-  // ⚠️ THIS TEST USED TO PROVE NOTHING. It was titled "rejects a body over the API 64 KiB serialized
-  // cap" and contained only `not.toThrow` assertions — it never built an over-limit body, so deleting
-  // the size check entirely left it green. Two separate properties were being conflated; they are now
-  // asserted separately, and the second one goes through the guard DIRECTLY because no legal input can
-  // reach it (every bulk-bearing field is individually capped — see assertSerializedBound's comment).
-  it('accepts a maximal-but-legal proposal — the per-field caps keep it far under the byte limit', () => {
+  // ⚠️ TWO ROUNDS OF THIS TEST WERE WRONG, IN DIFFERENT WAYS. Round 1 of the tail review found it
+  // titled "rejects a body over the cap" while containing only `not.toThrow` assertions — deleting the
+  // check left it green. The replacement then asserted the cap was UNREACHABLE through the builder,
+  // reasoning that ten maximal operations came to ~20 KB. That reasoning counted CHARACTERS as BYTES.
+  //
+  // `JSON.stringify` escapes a control character as `\uXXXX` — SIX bytes for one `String.length` unit.
+  // A legal 2000-character `observations` of control characters serializes to 12,002 bytes, so ten of
+  // them are ~121 KB: nearly twice the cap, through the ordinary public builder. The guard is live.
+  it('accepts a maximal ASCII proposal — plain text stays well under the byte limit', () => {
     const maxOp = { type: 'progress.create', health: 'GOOD', observations: 'x'.repeat(MAX_OBSERVATIONS) } as ProposalOperation;
     const many = Array.from({ length: 10 }, () => maxOp);
     const req = buildProposalRequest('p1', 's1', { summary: 'x'.repeat(500), operations: many });
-    const bytes = Buffer.byteLength(JSON.stringify(req.body));
-    expect(bytes).toBeLessThan(MAX_SERIALIZED_BYTES);
-    // Pinned so that raising a per-field cap (or adding a bulk field) shows up here as a real change in
-    // headroom rather than silently making the backstop reachable for the first time in production.
-    expect(bytes).toBeGreaterThan(20_000);
+    expect(Buffer.byteLength(JSON.stringify(req.body.operations))).toBeLessThan(MAX_SERIALIZED_BYTES);
   });
 
-  it('rejects a body over the 64 KiB serialized cap, at the exact boundary', () => {
+  // The property that actually matters: a payload every per-field check ACCEPTS, which the byte cap must
+  // still reject. This is the case the old tests could not construct.
+  it('rejects an over-cap proposal built entirely from LEGAL operations (bytes != characters)', () => {
+    const wide = String.fromCharCode(0).repeat(MAX_OBSERVATIONS); // 2000 chars — passes the length cap
+    expect(wide.length).toBe(MAX_OBSERVATIONS);
+    expect(Buffer.byteLength(JSON.stringify(wide))).toBeGreaterThan(12_000); // …but 6 bytes per char
+    const many = Array.from({ length: 10 }, () => (
+      { type: 'progress.create', health: 'GOOD', observations: wide } as ProposalOperation
+    ));
+    expect(() => buildProposalRequest('p1', 's1', { summary: 'x', operations: many })).toThrow(/over the .* limit/);
+  });
+
+  // Multi-byte text is the everyday version of the same hazard — this app's owner writes Spanish.
+  it('counts accented text in BYTES, not characters', () => {
+    const accented = 'á'.repeat(MAX_OBSERVATIONS);
+    expect(accented.length).toBe(MAX_OBSERVATIONS);
+    expect(Buffer.byteLength(JSON.stringify(accented))).toBeGreaterThan(MAX_OBSERVATIONS);
+  });
+
+  it('bounds the cap at the exact boundary, on the same unit the API bounds', () => {
     // `JSON.stringify({ a: '<n chars>' })` is `{"a":"…"}` — an 8-byte envelope — so the padding is
     // target - 8. The fixture's size is PROVEN, not assumed: an approximate fixture cannot distinguish
     // `>` from `>=`, and an off-by-one there rejects a legal proposal at exactly the size real payloads
@@ -117,8 +135,8 @@ describe('size bounds (spec §5.5.1)', () => {
       expect(Buffer.byteLength(JSON.stringify(value))).toBe(target);
       return value;
     };
-    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES))).not.toThrow();
-    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES + 1))).toThrow(/64|65536|limit/);
+    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES), 'operations')).not.toThrow();
+    expect(() => assertSerializedBound(sized(MAX_SERIALIZED_BYTES + 1), 'operations')).toThrow(/operations/);
   });
 });
 
