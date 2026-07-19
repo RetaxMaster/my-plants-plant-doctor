@@ -19,10 +19,7 @@ async function readBody(res: Response): Promise<unknown> {
 
 export interface ApiClient {
   getJson<T = unknown>(path: string): Promise<T>;
-  putJson<T = unknown>(path: string, body: unknown): Promise<T>;
-  patchJson<T = unknown>(path: string, body: unknown): Promise<T>;
-  del<T = unknown>(path: string): Promise<T>;
-  patchForm<T = unknown>(path: string, form: FormData): Promise<T>;
+  postJson<T = unknown>(path: string, body: unknown): Promise<T>;
 }
 
 // Thin client: base URL + scoped Bearer token from the injected context. Never hardcodes a URL or a
@@ -40,13 +37,9 @@ export function createApiClient(ctx: DoctorContext, fetchImpl: FetchImpl = fetch
 
   return {
     getJson: (path) => request(path, { method: 'GET', headers: { ...auth } }),
-    putJson: (path, body) =>
-      request(path, { method: 'PUT', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    patchJson: (path, body) =>
-      request(path, { method: 'PATCH', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    del: (path) => request(path, { method: 'DELETE', headers: { ...auth } }),
-    // Multipart: the API's progress PATCH is a FilesInterceptor route, so textual edits go as form fields
-    // (no Content-Type header — fetch sets the multipart boundary from the FormData automatically).
-    patchForm: (path, form) => request(path, { method: 'PATCH', headers: { ...auth }, body: form }),
+    // The doctor's ONLY write call is the proposal mediator (spec §5.1): a doctor token is 403 on every
+    // domain-mutating endpoint, so there is deliberately no put/patch/delete method to reach for.
+    postJson: (path, body) =>
+      request(path, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   };
 }
