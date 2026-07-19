@@ -83,6 +83,33 @@ export async function loadPlantBundle(conn: Pick<Connection, 'execute'>, plantId
   return rows[0] ?? null;
 }
 
+// The tracking-window notice (spec §7.1). ALWAYS whole-record: the 3-month window applies ONLY to the
+// event history the timeline renders, never to these three values — their entire purpose is to tell the
+// agent how much history it is NOT currently seeing. `tracking_started_on` is the earliest occurred_on
+// across BOTH event tables and is deliberately NOT plants.created_at (row insert time ≠ tracking start).
+// All aggregation is DB-side and every param is the plant id, so no JS date is ever bound.
+export function buildTrackingSummaryQuery(plantId: string): SqlQuery {
+  return {
+    sql:
+      'SELECT (SELECT MIN(x.d) FROM (' +
+      'SELECT MIN(`occurred_on`) AS d FROM `care_events` WHERE `plant_id` = ? ' +
+      'UNION ALL ' +
+      'SELECT MIN(`occurred_on`) AS d FROM `plant_progress_entries` WHERE `plant_id` = ?' +
+      ') x) AS `tracking_started_on`, ' +
+      '(SELECT COUNT(*) FROM `care_events` WHERE `plant_id` = ?) AS `total_care_events`, ' +
+      '(SELECT COUNT(*) FROM `plant_progress_entries` WHERE `plant_id` = ?) AS `total_progress_entries`',
+    params: [plantId, plantId, plantId, plantId],
+  };
+}
+
+export async function loadTrackingSummary(
+  conn: Pick<Connection, 'execute'>,
+  plantId: string,
+): Promise<RowDataPacket | null> {
+  const rows = await run(conn, buildTrackingSummaryQuery(plantId));
+  return rows[0] ?? null;
+}
+
 // The species record (JSON) + its curated blogpost body, by the plant's speciesSlug.
 export async function loadSpecies(conn: Pick<Connection, 'execute'>, speciesSlug: string): Promise<RowDataPacket | null> {
   const rows = await run(conn, {
