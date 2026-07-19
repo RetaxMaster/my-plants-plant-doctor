@@ -6,9 +6,11 @@ import { connectToDb } from './lib/db.js';
 import { loadDoctorContext } from './lib/context.js';
 import { resolveSessionWorkspace } from './lib/workspace.js';
 import {
-  loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
+  loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies, loadTrackingSummary,
 } from './lib/queries.js';
-import { buildContextMarkdown, type PlantContext, type TimelineItem } from './lib/context-build.js';
+import {
+  buildContextMarkdown, buildTrackingSummary, toIsoDate, type PlantContext, type TimelineItem,
+} from './lib/context-build.js';
 import { parsePhotosPerEntry, samplePhotos, seedFromWorkspace, type EntryPhotos } from './lib/photo-sampler.js';
 import { downloadPhotosAtomic } from './lib/photo-download.js';
 
@@ -41,12 +43,14 @@ async function main(): Promise<void> {
     const entryRows = await loadProgressEntries(conn, ctx.plantId, months);
     const entryIds = entryRows.map((e) => String(e.id));
     const photoRows = await loadProgressPhotos(conn, entryIds);
+    // Whole-record, window-independent (spec §7.1).
+    const trackingRow = await loadTrackingSummary(conn, ctx.plantId);
 
     // Build the chronological timeline (care events + progress entries merged by date).
     const timeline: TimelineItem[] = [
-      ...careRows.map((r) => ({ kind: 'care' as const, occurredOn: fmtDate(r.occurred_on), task: String(r.task), type: String(r.type), payload: r.payload ?? null })),
+      ...careRows.map((r) => ({ kind: 'care' as const, occurredOn: toIsoDate(r.occurred_on), task: String(r.task), type: String(r.type), payload: r.payload ?? null })),
       ...entryRows.map((r) => ({
-        kind: 'progress' as const, entryId: String(r.id), occurredOn: fmtDate(r.occurred_on), health: String(r.health),
+        kind: 'progress' as const, entryId: String(r.id), occurredOn: toIsoDate(r.occurred_on), health: String(r.health),
         observations: r.observations ?? null, sizeCm: r.size_cm ?? null,
         tags: parseTags(r.tags), photoCount: photoRows.filter((p) => p.entry_id === r.id).length,
       })),
@@ -58,9 +62,13 @@ async function main(): Promise<void> {
       plant: {
         id: ctx.plantId, nickname: plant.nickname ?? null, speciesSlug,
         scientificName: species ? String(species.scientific_name) : deriveScientific(speciesSlug),
+        // Stored constants the queries already fetched and previously discarded (spec §4, §7.1).
+        acquiredOn: plant.acquired_on == null ? null : toIsoDate(plant.acquired_on),
+        coverImageUrl: plant.cover_image_url == null ? null : String(plant.cover_image_url),
         profile: pickProfile(plant), place: pickPlace(plant), city: pickCity(plant),
       },
       species: species ? { recordJson: parseJson(species.record), blogBodyEn: species.body_en ?? species.body_es ?? null } : null,
+      tracking: buildTrackingSummary(trackingRow),
       timeline,
     };
 
@@ -75,7 +83,7 @@ async function main(): Promise<void> {
     // context/photos — so a reader/subagent only ever sees the PREVIOUS complete version or the NEW complete
     // version, never a partial dir, and a mid-download failure leaves the prior context/photos untouched.
     const entriesChrono: EntryPhotos[] = entryRows.map((e) => ({
-      entryId: String(e.id), occurredOn: fmtDate(e.occurred_on), health: String(e.health),
+      entryId: String(e.id), occurredOn: toIsoDate(e.occurred_on), health: String(e.health),
       photos: photoRows.filter((p) => p.entry_id === e.id).map((p) => ({ imageUrl: String(p.image_url), sortOrder: Number(p.sort_order), status: String(p.status) })),
     }));
     const sampled = samplePhotos(entriesChrono, photosPerEntry, seedFromWorkspace(workspace));
@@ -94,7 +102,6 @@ async function main(): Promise<void> {
   }
 }
 
-function fmtDate(v: unknown): string { return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10); }
 function parseJson(v: unknown): unknown { return typeof v === 'string' ? JSON.parse(v) : v; }
 function parseTags(v: unknown): string[] { const j = parseJson(v); return Array.isArray(j) ? j.map(String) : []; }
 function deriveScientific(slug: string): string { void toSpeciesSlug; return slug.replace(/-/g, ' '); }

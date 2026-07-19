@@ -127,6 +127,17 @@ describe('buildTrackingSummary', () => {
 //
 // These tests pin POSITIVE offsets, where the two disagree. Without that pin the regression comes back
 // invisibly — at UTC-6 the broken and the correct implementation are indistinguishable.
+//
+// ⚠️ REVIEWER / MAINTAINER: DO NOT "normalise" these offsets to the NEGATIVE one (America/Mexico_City,
+// or any UTC-N) used by the date tests in my-plants-api and my-plants-web. The offset SIGN is the whole
+// point of each pin, and the two families guard OPPOSITE defects:
+//   • api/web pin a NEGATIVE offset — they collapse an INSTANT ("now") into a calendar day, which goes
+//     wrong from 18:00 local until midnight at UTC-6.
+//   • THIS pins a POSITIVE offset — it round-trips a stored DATE column, which goes wrong only when the
+//     process offset is > 0.
+// Making them agree on one offset does not tidy anything: it silently disarms one of the two pins while
+// every test still passes. If you think these disagree by mistake, read the hazard entry in
+// docs/retax-ledgers/2026-07-18-plant-doctor-copilot.md before changing a line.
 describe('toIsoDate — a DATE column is a calendar day, not an instant', () => {
   const originalTz = process.env.TZ;
   afterEach(() => { process.env.TZ = originalTz; });
