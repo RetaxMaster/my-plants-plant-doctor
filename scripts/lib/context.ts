@@ -10,6 +10,14 @@ export interface DoctorContext {
   ownerId: string;
   apiBaseUrl: string;
   apiToken: string;
+  // The proposal is SEALED to its session + run (spec §5.2). The propose endpoint derives every identity
+  // from the TOKEN, never from the body — these are mirrored here only so the tool can address the right
+  // session URL and print an honest, verifiable identity. Required: a doctor with no seal must stop.
+  sessionId: string;
+  runId: string;
+  // Read-only mirror of the owner's per-session Skip Permissions setting (spec §6.4). The agent has NO
+  // path that writes it.
+  skipPermissions: boolean;
   months?: number;
 }
 
@@ -39,7 +47,18 @@ export function loadDoctorContext(): DoctorContext {
     ownerId: requireString(parsed, 'ownerId'),
     apiBaseUrl: requireString(parsed, 'apiBaseUrl'),
     apiToken: requireString(parsed, 'apiToken'),
+    sessionId: requireString(parsed, 'sessionId'),
+    runId: requireString(parsed, 'runId'),
+    skipPermissions: false,
   };
+  // Fail CLOSED on anything that is not a real boolean. Coercing here would let a stray "false" or 0
+  // decide whether the owner's approval gate is bypassed — the one setting that must never be guessed.
+  if (parsed.skipPermissions !== undefined) {
+    if (typeof parsed.skipPermissions !== 'boolean') {
+      throw new Error('doctor-context.json "skipPermissions" must be a boolean when present.');
+    }
+    ctx.skipPermissions = parsed.skipPermissions;
+  }
   if (parsed.months !== undefined) {
     if (typeof parsed.months !== 'number' || !Number.isInteger(parsed.months) || parsed.months < 1) {
       throw new Error('doctor-context.json "months" must be a positive integer when present.');

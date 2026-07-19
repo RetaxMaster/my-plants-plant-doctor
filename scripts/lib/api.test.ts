@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, createApiClient } from './api.js';
 import { type DoctorContext } from './context.js';
 
-const ctx: DoctorContext = { plantId: 'p1', ownerId: 'o1', apiBaseUrl: 'http://api.test', apiToken: 'scoped-tok' };
+const ctx: DoctorContext = {
+  plantId: 'p1', ownerId: 'o1', apiBaseUrl: 'http://api.test', apiToken: 'scoped-tok',
+  sessionId: 's1', runId: 'r1', skipPermissions: false,
+};
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
