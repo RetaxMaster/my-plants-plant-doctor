@@ -30,8 +30,15 @@ plant owner and for whoever operates this agent, not a commit dump.
   immediately and the agent's end-of-turn report is your record of what happened. The agent can see that
   the setting is on, but has no way to turn it on and is instructed never to ask you to.
 - **Conduct rules the agent must always follow:** it never repairs its own tooling (it reports the problem
-  and stops), it recognizes platform-authored `[system]` notices as something you did not write, it never
-  reads a plant's *age* out of tracking data, and it must close every turn by reporting what it changed.
+  and stops), it recognizes a platform-authored system notice — delivered on its own structural channel,
+  separate from anything you typed, and never glued onto the front of your message — as something you did
+  not write, it never reads a plant's *age* out of tracking data, and it must close every turn by reporting
+  what it changed.
+- **The doctor now tells your progress photos apart from a photo you just handed it.** It learns about
+  images from two separate channels: the plant's own timeline (the progress photos it pulls itself, each
+  with a date and a health rating) and an attachment (an image you send it in the moment, with none of
+  that). It will not misfile one as the other, and it will not treat a photo from your history as something
+  you are showing it right now.
 
 ### Fixed
 
