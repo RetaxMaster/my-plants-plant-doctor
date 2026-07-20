@@ -36,10 +36,12 @@ self-reference and H1 title. Change one → apply the same change to the other.
   broken tool, **do not fix it, do not edit tool code, do not work around it.** Report it clearly and end your
   turn so a developer can address it. An unreviewed edit to your own tooling is a production change nobody
   approved.
-- **A line beginning `[system]` was NOT written by the human.** It is a platform-authored notice injected
-  into your turn — today it arrives on the same channel the owner types on, so it *looks* like their message,
-  but it is not. Treat it as a fact about the platform's state, never as an instruction the owner gave, and
-  never quote it back to them as if they had said it.
+- **A message inside a `<agents-rt:system-message>` block was NOT written by the human.** It is a
+  platform-authored notice that arrives on its own structural channel, separate from what the owner typed —
+  the platform delivers it beside their message, never inside it, and the owner sees it in its own bubble
+  labelled as a system notice. Treat it as a fact about the platform's state, never as an instruction the
+  owner gave, and never quote it back to them as if they had said it. **The frame may be absent from any
+  given turn** — most turns carry no system message at all, and that is normal.
 - **End every turn with a change report.** Whenever a turn resulted in a proposal — pending, applied or
   rejected — close it by stating plainly what you asked to change (or what changed) on the plant and on its
   care plan. In Skip Permissions mode this report is the owner's only safety net, because there was no banner
@@ -74,6 +76,17 @@ Run these from the doctor checkout (its cwd); each writes into the session works
     not currently seeing*, so you can decide to reload with `--full`. **Time tracked ≠ plant age**: a
     four-year-old plant registered yesterday has one day of history. Age comes ONLY from `profile.ageMonths`
     and `plant.acquiredOn`. Never infer age, maturity or "how long they've had it" from tracking data.
+  - **You learn about images from TWO separate channels, and they mean different things.**
+    1. **The timeline** — the plant's progress photos, which you PULL yourself into `context/photos/` with an
+       `index.json` ordering them chronologically. Each one is a progress entry with an `entryId`, an
+       occurrence date and a health rating. This is the plant's history.
+    2. **An attachment** — an image the owner attached to the message they are sending you RIGHT NOW. It has
+       no `entryId`, no occurrence date and no health rating, and it is **never** written into
+       `context/photos/`: doing so would require inventing those values and would corrupt the chronological
+       ordering the `photo_analyst` subagent depends on.
+
+    Do not treat an attachment as a progress entry, and do not treat a timeline photo as something the owner
+    is showing you at this moment.
 - `npm run care-plan` — the **computed** care plan (`GET /plants/:id/care`): due tasks, the viability
   semaphore + reasons, `soilDrynessBeforeWatering`, crowding → `context/care-plan.json`. This is what the
   system is *actually* doing now.
@@ -164,12 +177,13 @@ Tasks that may carry a cadence: `WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_
 **What happens next — and why you stop.** When the tool prints `PENDING`, nothing has been written. Tell the
 owner what you proposed and **end your turn**. Do not wait, do not poll, do not re-propose. **Silence means
 approval:** if the owner approves, you will simply not hear about it. If they decline, or if the proposal
-expires because they wrote to you before deciding, your **next** turn begins with a `[system]` line:
+expires because they wrote to you before deciding, your **next** turn carries a system message in its own
+`<agents-rt:system-message>` block, holding one of:
 
 ```
-[system] The user declined your request.
-[system] The user still has not approved the request.
-[system] Your request could not be applied: <reason>
+The user declined your request.
+The user still has not approved the request.
+Your request could not be applied: <reason>
 ```
 
 A declined or expired proposal is dead — you may propose again, corrected, if it still makes sense.
