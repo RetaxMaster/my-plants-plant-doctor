@@ -13,10 +13,18 @@ import { describe, expect, it } from "vitest";
 const CLAUDE_MD_PATH = fileURLToPath(new URL("../CLAUDE.md", import.meta.url));
 const AGENTS_MD_PATH = fileURLToPath(new URL("../AGENTS.md", import.meta.url));
 
-// Matches this pair's actual self-reference sentence, e.g.:
+// Matches this pair's actual self-reference sentence — but only the CORRECT self/peer naming for a given
+// file. The two alternations must NOT be independent: "AGENTS.md ... its peer AGENTS.md" (naming itself as
+// its own peer) is exactly the copy-paste slip this guard exists to catch, so it must NOT be exempted.
 //   This file (`CLAUDE.md`) and its peer `AGENTS.md` are kept **byte-for-byte identical** except each file's
 //   This file (`AGENTS.md`) and its peer `CLAUDE.md` are kept **byte-for-byte identical** except each file's
-const SELF_REFERENCE_LINE = /^This file \(`(CLAUDE|AGENTS)\.md`\) and its peer `(CLAUDE|AGENTS)\.md` are kept \*\*byte-for-byte identical\*\* except each file's$/;
+const selfReferenceLine = (self: "CLAUDE" | "AGENTS", peer: "CLAUDE" | "AGENTS") =>
+  new RegExp(
+    `^This file \\(\`${self}\\.md\`\\) and its peer \`${peer}\\.md\` are kept \\*\\*byte-for-byte identical\\*\\* except each file's$`,
+  );
+
+const CLAUDE_SELF_REFERENCE_LINE = selfReferenceLine("CLAUDE", "AGENTS");
+const AGENTS_SELF_REFERENCE_LINE = selfReferenceLine("AGENTS", "CLAUDE");
 
 describe("CLAUDE.md / AGENTS.md guide pair", () => {
   const claudeLines = readFileSync(CLAUDE_MD_PATH, "utf8").split("\n");
@@ -37,7 +45,7 @@ describe("CLAUDE.md / AGENTS.md guide pair", () => {
         continue;
       }
 
-      if (SELF_REFERENCE_LINE.test(claudeLine) && SELF_REFERENCE_LINE.test(agentsLine)) {
+      if (CLAUDE_SELF_REFERENCE_LINE.test(claudeLine) && AGENTS_SELF_REFERENCE_LINE.test(agentsLine)) {
         selfReferenceLinesSeen++;
         continue;
       }
