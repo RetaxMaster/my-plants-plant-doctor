@@ -4,11 +4,17 @@ import { describe, expect, it } from "vitest";
 
 // This repo's own CLAUDE.md/AGENTS.md pair is kept BYTE-FOR-BYTE identical except each file's H1 title (line
 // 1) and its self-reference sentence (line 10 — "This file (`X.md`) and its peer `Y.md` are kept
-// **byte-for-byte identical** …"). That is a stronger contract than most guide pairs in this workspace get:
-// the sibling Knowledge Engine pair (repos/my-plants-knowledge-engine/{CLAUDE,AGENTS}.md) is asserted at EDIT
-// LEVEL ONLY — i.e. "whichever bullet you touched, you touched it in both files" — because that pair carries
-// a pre-existing 144-line divergence that is deliberately out of scope. Do NOT copy this whole-file-equality
-// assertion over there; it would be permanently red for a reason nobody is fixing right now.
+// **byte-for-byte identical** …").
+//
+// WHY THE STRONG ASSERTION. The two files address different runtimes — Claude Code and Codex — and the
+// workspace guide's intent-parity rule allows only their DELEGATION SYNTAX to differ. This repo satisfies
+// that rule by stating BOTH runtimes' syntax in BOTH files, which lands the pair at whole-file equality
+// anyway. That is deliberate: parity a test can fail on beats parity a reviewer has to notice.
+//
+// The sibling Knowledge Engine pair (repos/my-plants-knowledge-engine/{CLAUDE,AGENTS}.md) now asserts the
+// SAME whole-file contract in its own scripts/guide-pair.test.ts. It used to be asserted at edit level only,
+// because that pair carried a 144-line divergence; that divergence was reconciled on 2026-07-20 and the two
+// repos are no longer in different states. Keep both tests at this strength.
 
 const CLAUDE_MD_PATH = fileURLToPath(new URL("../CLAUDE.md", import.meta.url));
 const AGENTS_MD_PATH = fileURLToPath(new URL("../AGENTS.md", import.meta.url));
