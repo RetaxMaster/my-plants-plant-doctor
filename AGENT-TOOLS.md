@@ -10,11 +10,11 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 | `windowDistance` | `on-sill` \| `within-1m` \| `1-to-2m` \| `2-to-3m` \| `over-3m` \| `outdoors` \| null | optional |
 | `growLight` | boolean \| null | optional |
 | `potType` | `terracotta` \| `unglazed-ceramic` \| `glazed-ceramic` \| `plastic` \| `porcelain` \| `metal` \| `concrete` \| `fabric` \| `other` \| null | optional |
-| `potSizeCm` | number [0, ∞] \| null | optional |
+| `potSizeCm` | integer (0, ∞] \| null | optional |
 | `hasDrainage` | boolean \| null | optional |
 | `soilMix` | `aroid` \| `all-purpose` \| `cactus-succulent` \| `orchid-bark` \| `peat-based` \| `coco-coir` \| `semi-hydro` \| `other` \| null | optional |
 | `growthHabit` | `upright` \| `climber` \| `trailing` \| `clumping` \| `rosette` \| `tree` \| `shrub` \| `other` \| null | optional |
-| `ageMonths` | number [0, ∞] \| null | optional |
+| `ageMonths` | integer [0, ∞] \| null | optional |
 | `nearHeater` | boolean \| null | optional |
 
 ```json
@@ -45,7 +45,7 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 | `health` | `SICK` \| `POOR` \| `GOOD` \| `EXCELLENT` | required |
 | `occurredOn` | string | optional |
 | `observations` | string \| null | optional |
-| `sizeCm` | number [0, 2147483647] \| null | optional |
+| `sizeCm` | integer (0, 2147483647] \| null | optional |
 | `tags` | array of `NEW_LEAF` \| `FLOWERING` \| `SEEDLING` \| `LARGE_LEAVES` \| `NEW_SHOOTS` \| `BLOOM_COMPLETED` \| `FALLEN_LEAF` \| `DROOPING` \| `DRY_LEAVES` \| `YELLOWING_LEAVES` \| `NOT_GROWING` \| `STUNTED_GROWTH` \| `LEANING` \| `PESTS` \| `FUNGUS` \| `SPOTS` \| `DISCOLORATION` | optional |
 
 ```json
@@ -68,7 +68,7 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 | `health` | `SICK` \| `POOR` \| `GOOD` \| `EXCELLENT` | optional |
 | `occurredOn` | string | optional |
 | `observations` | string \| null | optional |
-| `sizeCm` | number [0, 2147483647] \| null | optional |
+| `sizeCm` | integer (0, 2147483647] \| null | optional |
 | `tags` | array of `NEW_LEAF` \| `FLOWERING` \| `SEEDLING` \| `LARGE_LEAVES` \| `NEW_SHOOTS` \| `BLOOM_COMPLETED` \| `FALLEN_LEAF` \| `DROOPING` \| `DRY_LEAVES` \| `YELLOWING_LEAVES` \| `NOT_GROWING` \| `STUNTED_GROWTH` \| `LEANING` \| `PESTS` \| `FUNGUS` \| `SPOTS` \| `DISCOLORATION` | optional |
 
 ```json
@@ -97,7 +97,7 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 | Field | Type | Required |
 |---|---|---|
 | `task` | `WATER` \| `FERTILIZE` \| `REPOT` \| `ROTATE` \| `CLEAN_LEAVES` \| `MIST` | required |
-| `intervalDays` | number [1, 3650] | required |
+| `intervalDays` | integer [1, 3650] | required |
 
 ```json
 {
@@ -134,6 +134,10 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
   "occurredOn": "2026-07-16"
 }
 ```
+
+### Cross-field invariants
+
+- **proposal:** profile.update / plant.update / progress.update must each change at least one field (an op carrying only its type + target is rejected).
 
 ### Rules enforced outside the schema
 
