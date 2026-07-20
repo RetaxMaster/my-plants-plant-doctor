@@ -1,0 +1,142 @@
+<!-- GENERATED FILE — do not edit. Run: npm run tools:generate -->
+# Plant Doctor — tool reference
+
+Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "…", "operations": [ … ] }`. Each operation is one of the objects below — copy the example, change the values, keep the `type` key.
+
+### `profile.update`
+
+| Field | Type | Required |
+|---|---|---|
+| `windowDistance` | `on-sill` \| `within-1m` \| `1-to-2m` \| `2-to-3m` \| `over-3m` \| `outdoors` \| null | optional |
+| `growLight` | boolean \| null | optional |
+| `potType` | `terracotta` \| `unglazed-ceramic` \| `glazed-ceramic` \| `plastic` \| `porcelain` \| `metal` \| `concrete` \| `fabric` \| `other` \| null | optional |
+| `potSizeCm` | number [0, ∞] \| null | optional |
+| `hasDrainage` | boolean \| null | optional |
+| `soilMix` | `aroid` \| `all-purpose` \| `cactus-succulent` \| `orchid-bark` \| `peat-based` \| `coco-coir` \| `semi-hydro` \| `other` \| null | optional |
+| `growthHabit` | `upright` \| `climber` \| `trailing` \| `clumping` \| `rosette` \| `tree` \| `shrub` \| `other` \| null | optional |
+| `ageMonths` | number [0, ∞] \| null | optional |
+| `nearHeater` | boolean \| null | optional |
+
+```json
+{
+  "type": "profile.update",
+  "potType": "terracotta"
+}
+```
+
+### `plant.update`
+
+| Field | Type | Required |
+|---|---|---|
+| `nickname` | string \| null | optional |
+| `placeId` | string | optional |
+
+```json
+{
+  "type": "plant.update",
+  "nickname": "Randy"
+}
+```
+
+### `progress.create`
+
+| Field | Type | Required |
+|---|---|---|
+| `health` | `SICK` \| `POOR` \| `GOOD` \| `EXCELLENT` | required |
+| `occurredOn` | string | optional |
+| `observations` | string \| null | optional |
+| `sizeCm` | number [0, 2147483647] \| null | optional |
+| `tags` | array of `NEW_LEAF` \| `FLOWERING` \| `SEEDLING` \| `LARGE_LEAVES` \| `NEW_SHOOTS` \| `BLOOM_COMPLETED` \| `FALLEN_LEAF` \| `DROOPING` \| `DRY_LEAVES` \| `YELLOWING_LEAVES` \| `NOT_GROWING` \| `STUNTED_GROWTH` \| `LEANING` \| `PESTS` \| `FUNGUS` \| `SPOTS` \| `DISCOLORATION` | optional |
+
+```json
+{
+  "type": "progress.create",
+  "health": "GOOD",
+  "occurredOn": "2026-07-16",
+  "observations": "New leaf unfurling.",
+  "tags": [
+    "NEW_LEAF"
+  ]
+}
+```
+
+### `progress.update`
+
+| Field | Type | Required |
+|---|---|---|
+| `entryId` | string | required |
+| `health` | `SICK` \| `POOR` \| `GOOD` \| `EXCELLENT` | optional |
+| `occurredOn` | string | optional |
+| `observations` | string \| null | optional |
+| `sizeCm` | number [0, 2147483647] \| null | optional |
+| `tags` | array of `NEW_LEAF` \| `FLOWERING` \| `SEEDLING` \| `LARGE_LEAVES` \| `NEW_SHOOTS` \| `BLOOM_COMPLETED` \| `FALLEN_LEAF` \| `DROOPING` \| `DRY_LEAVES` \| `YELLOWING_LEAVES` \| `NOT_GROWING` \| `STUNTED_GROWTH` \| `LEANING` \| `PESTS` \| `FUNGUS` \| `SPOTS` \| `DISCOLORATION` | optional |
+
+```json
+{
+  "type": "progress.update",
+  "entryId": "ENTRY_ID",
+  "health": "EXCELLENT"
+}
+```
+
+### `progress.delete`
+
+| Field | Type | Required |
+|---|---|---|
+| `entryId` | string | required |
+
+```json
+{
+  "type": "progress.delete",
+  "entryId": "ENTRY_ID"
+}
+```
+
+### `frequency.set`
+
+| Field | Type | Required |
+|---|---|---|
+| `task` | `WATER` \| `FERTILIZE` \| `REPOT` \| `ROTATE` \| `CLEAN_LEAVES` \| `MIST` | required |
+| `intervalDays` | number [1, 3650] | required |
+
+```json
+{
+  "type": "frequency.set",
+  "task": "WATER",
+  "intervalDays": 9
+}
+```
+
+### `frequency.clear`
+
+| Field | Type | Required |
+|---|---|---|
+| `task` | `WATER` \| `FERTILIZE` \| `REPOT` \| `ROTATE` \| `CLEAN_LEAVES` \| `MIST` | required |
+
+```json
+{
+  "type": "frequency.clear",
+  "task": "WATER"
+}
+```
+
+### `care.done`
+
+| Field | Type | Required |
+|---|---|---|
+| `task` | `WATER` \| `FERTILIZE` \| `REPOT` \| `ROTATE` \| `CLEAN_LEAVES` \| `MIST` | required |
+| `occurredOn` | string | required |
+
+```json
+{
+  "type": "care.done",
+  "task": "WATER",
+  "occurredOn": "2026-07-16"
+}
+```
+
+### Rules enforced outside the schema
+
+- One operation per target — two ops touching the same field, entry, or task are rejected.
+- Dates are calendar dates `YYYY-MM-DD`, never ISO instants.
+- `null` clears a nullable field; `[]` clears `tags`; a proposal carries 1–10 operations.
