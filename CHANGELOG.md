@@ -19,6 +19,10 @@ plant owner and for whoever operates this agent, not a commit dump.
 - **Every context load now states how much history it is showing you** — when tracking started, and the
   all-time counts of care events and progress entries — so the doctor knows when it is looking at a
   three-month slice and should ask for the full record instead of guessing from it.
+- **Proposals are now validated against the shared species-schema package** instead of a copy of the
+  operation shapes kept inside the doctor, and that duplicate has been removed. The rules the doctor is held
+  to are now exactly the ones the API enforces, so the two can never fall out of step. Nothing changes about
+  what you can propose or how you approve it.
 
 ### Added
 
@@ -39,6 +43,11 @@ plant owner and for whoever operates this agent, not a commit dump.
   with a date and a health rating) and an attachment (an image you send it in the moment, with none of
   that). It will not misfile one as the other, and it will not treat a photo from your history as something
   you are showing it right now.
+- **A generated tool reference, `AGENT-TOOLS.md`.** The doctor's playbook now ships a complete,
+  always-current field reference for its one write tool — every proposal operation, each field's type and
+  accepted values, and one valid JSON example per operation — generated straight from the authoritative
+  shared schema and kept honest by a check that fails the build if the reference ever drifts from it. The
+  doctor is pointed at this file before it proposes, so it copies a known-valid shape instead of guessing.
 
 ### Fixed
 
