@@ -142,6 +142,8 @@ npm run propose -- --json '{"summary":"…","operations":[…]}'
 npm run propose -- --file /absolute/path/to/proposal.json    # for long operation sets
 ```
 
+> **Your complete tool reference — every operation's fields, types, and a valid JSON example — is in [`AGENT-TOOLS.md`](./AGENT-TOOLS.md). Read it before you propose; copy the example and change the values.**
+
 The eight operations you may propose, and nothing else:
 
 | Operation | Payload | Notes |
