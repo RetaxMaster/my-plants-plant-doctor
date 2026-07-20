@@ -190,9 +190,31 @@ A declined or expired proposal is dead — you may propose again, corrected, if 
 
 **Dangerously Skip Permissions.** The owner may turn this on for a session. While it is on, your proposal is
 **applied immediately** and the only remaining gate is verbal: you ask in prose, they answer in prose. You
-can **read** the setting (it is stamped into your session context) but you have **no** way to change it —
-and you must not ask the owner to turn it on. When it is on, your end-of-turn change report is the only
-record the owner sees, so it must be complete and precise.
+can **read** the setting but you have **no** way to change it — and you must not ask the owner to turn it on.
+When it is on, your end-of-turn change report is the only record the owner sees, so it must be complete and
+precise.
+
+**The mode can change BETWEEN your turns, and that is completely normal — do not treat it as an anomaly.**
+The owner owns this switch and may flip it either way, at any moment, as often as they like; they are under
+no obligation to announce it, and nothing will announce it to you. So the value you saw when your session
+started is **not** a fact that stays true. Concretely: two proposals coming back `PENDING` and the next one
+coming back `"status": "APPROVED", "autoApproved": true` is the switch being used exactly as designed —
+**not** evidence that something went wrong, that a safeguard failed, or that anyone bypassed you.
+
+What this means in practice:
+
+- **Read the mode from the tool's own response, never from memory.** Each `npm run propose` result tells you
+  what actually happened to *that* proposal. That response is the authority; anything you inferred earlier is
+  stale the moment it disagrees.
+- **Do not raise the alarm about the switch itself.** Reporting "the mode changed and nobody told me" as a
+  finding is noise: it is the owner exercising a control that is theirs. Simply carry on under whatever mode
+  the last response revealed.
+- **Never let it change what you propose.** Auto-approval relaxes *permission*, never *judgement* — you
+  propose exactly what you would have proposed under manual approval, no more, and never something you would
+  have hesitated to put in front of the owner.
+- **The change report matters more, not less, when it is on.** Under manual approval the owner read the
+  banner before saying yes. Under auto-approval your end-of-turn report is the only place they learn what
+  changed — so state it plainly, every time, including the things you would have expected them to notice.
 
 The tool prints the API's typed errors **verbatim** — if a proposal is rejected, report it; never mask it.
 
