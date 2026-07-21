@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  buildCareEventsQuery, buildProgressEntriesQuery, buildTrackingSummaryQuery, loadCareEvents,
-  loadPlantBundle, loadTrackingSummary,
+  buildCareEventsQuery, buildClinicalRecordsQuery, buildProgressEntriesQuery, buildTrackingSummaryQuery,
+  loadCareEvents, loadPlantBundle, loadTrackingSummary,
 } from './queries.js';
 
 describe('read query builders — one plant, DB-side date window', () => {
@@ -64,6 +64,19 @@ describe('buildTrackingSummaryQuery', () => {
     const q = buildTrackingSummaryQuery('p1');
     expect(q.params.every((p) => p === 'p1')).toBe(true);
     expect(q.sql).not.toMatch(/toISOString|\dT\d\d:/);
+  });
+});
+
+describe('buildClinicalRecordsQuery', () => {
+  it('windows DB-side with DATE_SUB/CURDATE — never a bound JS date', () => {
+    const q = buildClinicalRecordsQuery('p1', 3);
+    expect(q.sql).toContain('DATE_SUB(CURDATE(), INTERVAL ? MONTH)');
+    expect(q.sql).toContain('ORDER BY `recorded_on` ASC');
+    expect(q.params).toEqual(['p1', 3]);
+    expect(q.params.every((p) => typeof p !== 'object')).toBe(true);
+  });
+  it('omits the window clause for the full history', () => {
+    expect(buildClinicalRecordsQuery('p1', null).sql).not.toContain('DATE_SUB');
   });
 });
 

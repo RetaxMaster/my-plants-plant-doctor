@@ -44,6 +44,22 @@ export function buildProgressPhotosQuery(entryIds: string[]): SqlQuery {
   };
 }
 
+// The doctor's own case history. Same DB-side windowing rule as every other query here: the date filter is
+// evaluated by MariaDB so no JS Date or ISO string is ever bound (project MariaDB date rule).
+export function buildClinicalRecordsQuery(plantId: string, months: number | null): SqlQuery {
+  const w = windowClause('`recorded_on`', months);
+  return {
+    sql:
+      'SELECT `id`, `recorded_on`, `body`, `created_at`, `updated_at` FROM `plant_clinical_records` ' +
+      'WHERE `plant_id` = ?' + w.clause + ' ORDER BY `recorded_on` ASC, `created_at` ASC',
+    params: [plantId, ...w.params],
+  };
+}
+
+export async function loadClinicalRecords(conn: Pick<Connection, 'execute'>, plantId: string, months: number | null) {
+  return run(conn, buildClinicalRecordsQuery(plantId, months));
+}
+
 async function run(conn: Pick<Connection, 'execute'>, q: SqlQuery): Promise<RowDataPacket[]> {
   const [rows] = await conn.execute<RowDataPacket[]>(q.sql, q.params);
   return rows;
