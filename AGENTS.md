@@ -149,7 +149,7 @@ The eight operations you may propose, and nothing else:
 | Operation | Payload | Notes |
 |---|---|---|
 | `profile.update` | any of the 9 profile fields | absent = unchanged, `null` = clear. At least one field. |
-| `plant.update` | `nickname` | Renaming only. You cannot move the plant between places — see below. |
+| `plant.update` | `nickname` | Renaming or clearing the nickname only. You cannot move the plant between places — see below. |
 | `progress.create` | `health` (required), `occurredOn`, `observations`, `sizeCm`, `tags` | **Text only.** No photos. |
 | `progress.update` | `entryId` + any of `health`, `occurredOn`, `observations`, `sizeCm`, `tags` | Textual fields only. |
 | `progress.delete` | `entryId` | **Destructive and irreversible** — see below. |
