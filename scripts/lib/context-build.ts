@@ -98,7 +98,17 @@ export function buildContextMarkdown(ctx: PlantContext): string {
   const p = ctx.plant;
   const lines: string[] = [];
   lines.push(`# Plant context — ${p.scientificName ?? p.speciesSlug}`);
-  if (p.nickname) lines.push(`**Nickname:** ${p.nickname}`);
+  if (p.nickname) {
+    // `nickname` is agent-writable free text (`plant.update`, max 120 chars, NO newline restriction), spliced
+    // into this document — the same injection surface as a clinical record's `body`, just a smaller budget.
+    // Fenced for the same reason (see fenceFor() above): a 120-char nickname comfortably fits a forged
+    // "## Timeline (oldest → newest)" heading plus an injected instruction.
+    lines.push('**Nickname:**');
+    const nicknameFence = fenceFor(p.nickname);
+    lines.push(nicknameFence);
+    lines.push(p.nickname);
+    lines.push(nicknameFence);
+  }
   lines.push(`**Plant id:** ${p.id}  ·  **Species slug:** ${p.speciesSlug}`);
   lines.push(`**Window:** ${ctx.window.months === null ? 'full history' : `${ctx.window.months} months`}  ·  **Generated:** ${ctx.generatedAt}`);
   lines.push(`**Acquired on:** ${p.acquiredOn ?? '—'}  ·  **Cover image:** ${p.coverImageUrl ?? '—'}`);
@@ -134,7 +144,17 @@ export function buildContextMarkdown(ctx: PlantContext): string {
       if (item.sizeCm != null) bits.push(`size=${item.sizeCm}cm`);
       if (item.tags.length) bits.push(`tags=[${item.tags.join(', ')}]`);
       if (item.photoCount) bits.push(`${item.photoCount} photo(s)`);
-      lines.push(`- \`${item.occurredOn}\` **progress** ${bits.join(' · ')}${item.observations ? ` — ${item.observations}` : ''}`);
+      lines.push(`- \`${item.occurredOn}\` **progress** ${bits.join(' · ')}`);
+      if (item.observations) {
+        // `observations` is agent-writable free text (`progress.create`/`progress.update`, max 2000 chars)
+        // spliced into this document — the same injection surface `body`/`nickname` guard against above.
+        // Fenced for the same reason; rendered on its own block rather than appended inline after the bullet,
+        // because a single list-item line cannot itself carry a multi-line fence.
+        const obsFence = fenceFor(item.observations);
+        lines.push(obsFence);
+        lines.push(item.observations);
+        lines.push(obsFence);
+      }
     }
   }
   lines.push('');
