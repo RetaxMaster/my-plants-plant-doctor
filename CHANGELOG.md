@@ -61,6 +61,14 @@ plant owner and for whoever operates this agent, not a commit dump.
   It is now derived from the same **capability map** the API enforces, so it lists exactly the operations
   and fields the doctor may actually propose — `placeId` no longer appears on `plant.update` here either,
   which is what keeps this file from ever advertising a field the API would reject.
+- **The doctor now keeps a case history.** It can write a dated, Markdown clinical note on the plant — a
+  diagnosis, the reasoning, what was done, what to expect — via the new `clinical_record.create` operation,
+  and refine today's note with `clinical_record.update` before the plant's calendar day turns. It is a
+  document, not an instruction: nothing in it changes what the scheduler computes.
+- **Every consultation now opens with the case file.** The doctor's context includes the plant's last three
+  months of clinical records, read oldest to newest, so a diagnosis starts from what a previous session
+  already concluded instead of from zero — while still treating an old note as context to weigh, never as
+  authority over what it observes today.
 
 ### Fixed
 
