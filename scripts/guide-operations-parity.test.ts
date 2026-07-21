@@ -31,8 +31,13 @@ function operationsInGuide(markdown: string): string[] {
 describe("CLAUDE.md's operations table matches the shared proposal-operations union", () => {
   it('lists exactly the operation types the doctor scope may propose — no fewer, no more', () => {
     const guide = readFileSync(CLAUDE_MD_PATH, 'utf8');
-    const documented = new Set(operationsInGuide(guide));
-    const permitted = new Set(permittedTypesFor('doctor'));
+    // Both sides of this membership test are plain strings — `documented` is scraped text and `permitted`
+    // is a literal-union type at compile time but a set of strings at runtime. Widening the SET's type to
+    // `ReadonlySet<string>` (rather than narrowing the scraped string to the union) is deliberate: the whole
+    // point of this test is to catch a string in the guide that is NOT a member of the union, so asserting
+    // it into the union would defeat the check it exists to run.
+    const documented: ReadonlySet<string> = new Set(operationsInGuide(guide));
+    const permitted: ReadonlySet<string> = new Set(permittedTypesFor('doctor'));
 
     const missing = [...permitted].filter((t) => !documented.has(t));
     const extra = [...documented].filter((t) => !permitted.has(t));
