@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildCareEventsQuery, buildClinicalRecordsQuery, buildProgressEntriesQuery, buildTrackingSummaryQuery,
-  loadCareEvents, loadPlantBundle, loadTrackingSummary,
+  loadCareEvents, loadClinicalRecords, loadPlantBundle, loadTrackingSummary,
 } from './queries.js';
 
 describe('read query builders — one plant, DB-side date window', () => {
@@ -73,10 +73,27 @@ describe('buildClinicalRecordsQuery', () => {
     expect(q.sql).toContain('DATE_SUB(CURDATE(), INTERVAL ? MONTH)');
     expect(q.sql).toContain('ORDER BY `recorded_on` ASC');
     expect(q.params).toEqual(['p1', 3]);
+    // Two DIFFERENT guards, both restored per code review: no bound param is an object (catches a bound
+    // `Date`), AND no ISO literal is ever baked into the SQL STRING itself (catches a `toISOString()` call
+    // string-concatenated into the query) — the two failure modes are independent of each other.
     expect(q.params.every((p) => typeof p !== 'object')).toBe(true);
+    expect(q.sql).not.toMatch(/toISOString|\dT\d\d:/);
   });
   it('omits the window clause for the full history', () => {
     expect(buildClinicalRecordsQuery('p1', null).sql).not.toContain('DATE_SUB');
+  });
+});
+
+describe('loadClinicalRecords', () => {
+  it('runs the built query against the injected connection and passes only the pinned id + window', async () => {
+    const execute = vi.fn().mockResolvedValue([[
+      { recorded_on: '2026-07-20', body: '# Diagnosis\n\nEarly root rot.', created_at: new Date(2026, 6, 20) },
+    ], []]);
+    const rows = await loadClinicalRecords({ execute } as never, 'plant-7', 3);
+    expect(execute).toHaveBeenCalledWith(expect.stringContaining('`plant_clinical_records`'), ['plant-7', 3]);
+    expect(rows).toEqual([
+      { recorded_on: '2026-07-20', body: '# Diagnosis\n\nEarly root rot.', created_at: new Date(2026, 6, 20) },
+    ]);
   });
 });
 

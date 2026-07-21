@@ -46,11 +46,16 @@ export function buildProgressPhotosQuery(entryIds: string[]): SqlQuery {
 
 // The doctor's own case history. Same DB-side windowing rule as every other query here: the date filter is
 // evaluated by MariaDB so no JS Date or ISO string is ever bound (project MariaDB date rule).
+//
+// Deliberately NOT selecting `id`/`updated_at`: `clinical_record.update` addresses the plant's CURRENT-day
+// record by day (§3.2/§4 of the clinical-records spec), never by id, so the row id is never consumed
+// downstream — and `updated_at` has no reader either. `created_at` stays: it is the ORDER BY tiebreak for
+// same-day records, same convention as every other windowed query in this file.
 export function buildClinicalRecordsQuery(plantId: string, months: number | null): SqlQuery {
   const w = windowClause('`recorded_on`', months);
   return {
     sql:
-      'SELECT `id`, `recorded_on`, `body`, `created_at`, `updated_at` FROM `plant_clinical_records` ' +
+      'SELECT `recorded_on`, `body`, `created_at` FROM `plant_clinical_records` ' +
       'WHERE `plant_id` = ?' + w.clause + ' ORDER BY `recorded_on` ASC, `created_at` ASC',
     params: [plantId, ...w.params],
   };
