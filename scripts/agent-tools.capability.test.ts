@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PROPOSAL_OPERATION_TYPES, operationSchema, discriminatedUnionMembers } from '@retaxmaster/my-plants-species-schema';
-import { AGENT_SCOPES, mayPropose, omittedFieldsFor } from '@retaxmaster/my-plants-species-schema/agent-capabilities';
+import { PROPOSAL_OPERATION_TYPES } from '@retaxmaster/my-plants-species-schema';
+import { mayPropose, omittedFieldsFor } from '@retaxmaster/my-plants-species-schema/agent-capabilities';
 
 const doc = readFileSync(join(process.cwd(), 'AGENT-TOOLS.md'), 'utf8');
 
@@ -27,25 +27,10 @@ describe('AGENT-TOOLS.md is derived from the capability map', () => {
   });
 });
 
-// The trap this closes: nothing validates that an `omitFields` entry in the capability map actually names a
-// field that exists on that operation's schema. A typo (`placeID` for `placeId`) would omit NOTHING — the
-// field it meant to withhold stays fully documented, with no error anywhere. That is the exact doc↔API
-// divergence the capability map exists to prevent, arriving through a typo instead of a missing filter.
-describe("the capability map's omitFields are real schema fields", () => {
-  const shapeKeysByType = new Map<string, string[]>(
-    (discriminatedUnionMembers(operationSchema) as unknown as import('zod').ZodObject<import('zod').ZodRawShape>[]).map(
-      (m) => [(m.shape as Record<string, { _def: { value: string } }>).type._def.value, Object.keys(m.shape)],
-    ),
-  );
-
-  it('every omitFields entry, for every scope, is an actual key on that operation\'s schema', () => {
-    for (const scope of AGENT_SCOPES) {
-      for (const type of PROPOSAL_OPERATION_TYPES) {
-        const shapeKeys = shapeKeysByType.get(type) ?? [];
-        for (const field of omittedFieldsFor(scope, type)) {
-          expect(shapeKeys, `${scope}.${type}.omitFields lists "${field}", which is not a field on ${type}`).toContain(field);
-        }
-      }
-    }
-  });
-});
+// The omitFields-are-real-fields invariant (the "no typo silently under-omits" guard) is validated once, in
+// the repo that owns AGENT_CAPABILITIES and operationSchema — see
+// @retaxmaster/my-plants-species-schema's own agent-capabilities.test.ts (`assertOmitFieldsAreRealFields`).
+// This repo asserts only what its OWN generated doc promises (above); it does not re-derive a whole-map,
+// all-scope check that includes a scope (`gardener`) this repo has no business asserting about.
+// `generate-agent-tools.ts` still calls `assertOmitFieldsAreRealFields()` at generation time, so a typo in
+// the map fails THIS repo's build loudly too — it just isn't a second implementation of the check.

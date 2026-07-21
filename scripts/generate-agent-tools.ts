@@ -4,11 +4,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   operationSchema,
-  PROPOSAL_OPERATION_TYPES,
   discriminatedUnionMembers,
   type ProposalOperationType,
 } from '@retaxmaster/my-plants-species-schema';
-import { mayPropose, omittedFieldsFor, type AgentScope } from '@retaxmaster/my-plants-species-schema/agent-capabilities';
+import {
+  permittedTypesFor,
+  omittedFieldsFor,
+  assertOmitFieldsAreRealFields,
+  type AgentScope,
+} from '@retaxmaster/my-plants-species-schema/agent-capabilities';
 import { renderToolDoc, assertInvariantsCover, syncToolDoc, type InvariantMap } from '@retaxmaster/my-plants-species-schema/tool-doc';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,6 +22,12 @@ const OUT = path.join(REPO_ROOT, 'AGENT-TOOLS.md');
 // which operations (and which fields on them) that scope may propose — the doc lists exactly what the API
 // will accept from a doctor token, and nothing more.
 const SCOPE: AgentScope = 'doctor';
+
+// The shared package owns AGENT_CAPABILITIES and operationSchema, so it owns the invariant that every
+// `omitFields` entry actually names a real field — one implementation, validated here at generation time
+// (so a typo fails THIS build loudly) and by the shared package's own test suite (so every
+// ./scripts/test-all.sh run validates the whole map, in the repo that owns it).
+assertOmitFieldsAreRealFields();
 
 // Each example MUST be valid against its member schema (the renderer safeParse-gates them). Values are
 // drawn from the shared vocabulary: potType from POT_TYPES (plant-profile-constants), tags from
@@ -36,9 +46,10 @@ const example: Record<string, unknown> = {
 
 // The hand-authored example map is not automatable from a Zod schema and is not optional (spec §4.3): every
 // operation type this scope is PERMITTED to propose needs an entry here, or a future operation lands
-// undocumented instead of failing the build.
-for (const type of PROPOSAL_OPERATION_TYPES) {
-  if (mayPropose(SCOPE, type) && !(type in example)) {
+// undocumented instead of failing the build. `permittedTypesFor` is the map's own denominator — never a
+// hand-rolled `mayPropose` loop re-deriving the same subset.
+for (const type of permittedTypesFor(SCOPE)) {
+  if (!(type in example)) {
     throw new Error(`generate-agent-tools: no example authored for "${type}", which the ${SCOPE} scope may propose.`);
   }
 }
@@ -60,26 +71,13 @@ assertInvariantsCover({ proposal: operationSchema }, invariants);
 // undefined" at module load.
 const members = discriminatedUnionMembers(operationSchema) as unknown as import('zod').ZodObject<import('zod').ZodRawShape>[];
 
+const permitted = new Set(permittedTypesFor(SCOPE));
+
 const tools = members
   .map((m) => ({ name: (m.shape as Record<string, { _def: { value: string } }>).type._def.value as ProposalOperationType, schema: m }))
   // The map is the ONLY source: the doc lists exactly what the API will accept from this scope.
-  .filter((t) => mayPropose(SCOPE, t.name))
-  .map((t) => {
-    const omitFields = omittedFieldsFor(SCOPE, t.name);
-    // The trap this closes: nothing upstream validates that an `omitFields` entry actually names a field
-    // on this tool's schema. A typo (`placeID` for `placeId`) would omit NOTHING, and the field it meant to
-    // withhold would still be documented — the exact doc↔API divergence the capability map exists to
-    // prevent, arriving through a typo instead of a missing filter. Fail the build loudly instead.
-    const shapeKeys = new Set(Object.keys(t.schema.shape));
-    const unknownOmits = omitFields.filter((field) => !shapeKeys.has(field));
-    if (unknownOmits.length > 0) {
-      throw new Error(
-        `generate-agent-tools: omitFields for "${t.name}" (${SCOPE} scope) names field(s) that do not exist ` +
-          `on its schema: ${unknownOmits.join(', ')}. Check the capability map for a typo.`,
-      );
-    }
-    return { ...t, example: example[t.name], omitFields };
-  });
+  .filter((t) => permitted.has(t.name))
+  .map((t) => ({ ...t, example: example[t.name], omitFields: omittedFieldsFor(SCOPE, t.name) }));
 
 const body = renderToolDoc({
   title: 'Plant Doctor — tool reference',
