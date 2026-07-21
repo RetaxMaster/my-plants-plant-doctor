@@ -29,7 +29,6 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 | Field | Type | Required |
 |---|---|---|
 | `nickname` | string \| null | optional |
-| `placeId` | string | optional |
 
 ```json
 {
