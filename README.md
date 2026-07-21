@@ -3,7 +3,8 @@
 A **Claude-driven diagnostic agent** for a single plant. Opened per plant from MyPlants, it lets the owner
 describe what they see, then loads what it needs, reasons about the plant's biography against the species
 guide and live web research, and returns a **diagnosis + which care habits contributed + a remedy plan**. It
-can also help complete/correct the plant's record and adjust its care cadence.
+can also help complete/correct the plant's record, adjust its care cadence, and leave a dated Markdown
+clinical case note for whoever consults it next.
 
 This is not a service you "start". It is operated by an agent — Claude Code, or Codex (see "Codex parity" below): the
 `CLAUDE.md`/`AGENTS.md` in this repo is the operator's playbook, driving five subagents (in `.claude/agents/`)
@@ -62,10 +63,12 @@ summary — which the owner approves or declines in the app. The API, never the 
 which is its signal to end the turn: no agent run ever waits on a human. A declined, expired or failed
 proposal is reported back to the agent as a `[system]` line at the start of its next turn.
 
-The eight proposal operations are defined by the `@retaxmaster/my-plants-species-schema` union (imported,
-never mirrored). Their fields, types and one validated JSON example each live in the generated
-[`AGENT-TOOLS.md`](./AGENT-TOOLS.md) — emitted from that schema by `npm run tools:generate` and kept in sync
-by `tools:check` (wired into `npm test`); the agent reads it before proposing.
+The ten proposal operations are defined by the `@retaxmaster/my-plants-species-schema` union (imported,
+never mirrored) — including `clinical_record.create` / `clinical_record.update`, the pair that writes and
+refines a dated Markdown case note on the plant. Their fields, types and one validated JSON example each
+live in the generated [`AGENT-TOOLS.md`](./AGENT-TOOLS.md) — emitted from that schema by
+`npm run tools:generate` and kept in sync by `tools:check` (wired into `npm test`); the agent reads it
+before proposing.
 
 An opt-in per-session **Dangerously Skip Permissions** mode auto-applies proposals; the agent can read that
 setting but has no path to change it, and every auto-applied proposal is still recorded with its structured
