@@ -19,6 +19,7 @@ const ctx: PlantContext = {
     { kind: 'care', occurredOn: '2026-05-01', task: 'WATER', type: 'DONE', payload: null },
     { kind: 'progress', entryId: 'entry-2', occurredOn: '2026-05-08', health: 'POOR', observations: 'lower fronds browning', sizeCm: 30, tags: ['YELLOWING_LEAVES'], photoCount: 2 },
   ],
+  clinicalRecords: [],
 };
 
 describe('buildContextMarkdown', () => {
@@ -179,5 +180,43 @@ describe('toIsoDate — a DATE column is a calendar day, not an instant', () => 
         tracking_started_on: new Date(2026, 5, 1), total_care_events: 1, total_progress_entries: 0,
       }).trackingStartedOn).toBe('2026-06-01');
     });
+  });
+});
+
+describe('clinical records in the context', () => {
+  // DEVIATION FROM THE PLAN'S VERBATIM TEXT: the plan's fixture cast a bare `{ clinicalRecords: [...] }` to
+  // `PlantContext`, omitting `plant`/`species`/`tracking`/`timeline`. `buildContextMarkdown` dereferences
+  // `ctx.plant.scientificName` on its very first line, so that fixture throws `TypeError: Cannot read
+  // properties of undefined` before ever reaching the clinical-records section — it would fail red for the
+  // wrong reason and could never turn green. This is a real, minimal `PlantContext` instead; the assertions
+  // below are unchanged from the plan.
+  const ctx: PlantContext = {
+    // NOTE: deliberately NOT 2026-06-01 or 2026-07-20 — those are the two clinical-record dates below, and
+    // a colliding `generatedAt` would make `indexOf('2026-07-20')` match the header instead of the record,
+    // silently passing the ordering assertion for the wrong reason.
+    generatedAt: '2026-08-01T00:00:00.000Z',
+    window: { months: 3 },
+    plant: {
+      id: 'p1', nickname: null, speciesSlug: 'nephrolepis-biserrata', scientificName: 'Nephrolepis biserrata',
+      acquiredOn: null, coverImageUrl: null, profile: {}, place: {}, city: {},
+    },
+    species: null,
+    tracking: { trackingStartedOn: null, totalCareEvents: 0, totalProgressEntries: 0 },
+    timeline: [],
+    clinicalRecords: [
+      { recordedOn: '2026-06-01', body: '# Root rot\n\nRepotted into a drier mix.' },
+      { recordedOn: '2026-07-20', body: '# Recovery\n\nTwo new fronds.' },
+    ],
+  };
+
+  it('renders a Clinical records section oldest -> newest with each record verbatim', () => {
+    const md = buildContextMarkdown(ctx);
+    expect(md).toContain('## Clinical records (oldest → newest)');
+    expect(md.indexOf('2026-06-01')).toBeLessThan(md.indexOf('2026-07-20'));
+    expect(md).toContain('Repotted into a drier mix.');
+  });
+
+  it('says so explicitly when there are none, rather than omitting the section', () => {
+    expect(buildContextMarkdown({ ...ctx, clinicalRecords: [] })).toContain('No clinical records');
   });
 });

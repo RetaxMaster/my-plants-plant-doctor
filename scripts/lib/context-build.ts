@@ -9,6 +9,9 @@ export interface TimelineProgressEntry {
 }
 export type TimelineItem = TimelineCareEvent | TimelineProgressEntry;
 
+// A prior doctor's case note, day-scoped. These are CONTEXT, never authority — see CLAUDE.md/AGENTS.md.
+export interface ClinicalRecordItem { recordedOn: string; body: string; }
+
 // The always-present tracking notice (spec §7.1). Computed over the ENTIRE record, never the window.
 export interface TrackingSummary {
   trackingStartedOn: string | null;
@@ -28,6 +31,8 @@ export interface PlantContext {
   species: { recordJson: unknown; blogBodyEn: string | null } | null;
   tracking: TrackingSummary;
   timeline: TimelineItem[];
+  /** The last `window.months` of case notes, oldest → newest. Read BEFORE forming your own view. */
+  clinicalRecords: ClinicalRecordItem[];
 }
 
 // The ONE date normalizer for this repo (moved out of dump-plant-context.ts so there is a single
@@ -112,6 +117,21 @@ export function buildContextMarkdown(ctx: PlantContext): string {
       if (item.tags.length) bits.push(`tags=[${item.tags.join(', ')}]`);
       if (item.photoCount) bits.push(`${item.photoCount} photo(s)`);
       lines.push(`- \`${item.occurredOn}\` **progress** ${bits.join(' · ')}${item.observations ? ` — ${item.observations}` : ''}`);
+    }
+  }
+  lines.push('');
+  lines.push('## Clinical records (oldest → newest)');
+  if (ctx.clinicalRecords.length === 0) {
+    // Say it explicitly. An omitted section reads as "the tool didn't load them", which is a different fact.
+    lines.push('_No clinical records in this window._');
+  } else {
+    lines.push('> Prior notes are **context, not authority**. Read them, then judge against what you can see');
+    lines.push('> today — deferring to a three-month-old conclusion against current evidence is worse than');
+    lines.push('> having no history at all.');
+    for (const r of ctx.clinicalRecords) {
+      lines.push('');
+      lines.push(`### ${r.recordedOn}`);
+      lines.push(r.body);
     }
   }
   return lines.join('\n') + '\n';
