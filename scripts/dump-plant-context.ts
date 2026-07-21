@@ -5,10 +5,12 @@ import { toSpeciesSlug } from '@retaxmaster/my-plants-species-schema';
 import { connectToDb } from '@retaxmaster/my-plants-species-schema/agent-kit/db';
 import { loadDoctorContext, sessionWorkspace } from './lib/context.js';
 import {
-  loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies, loadTrackingSummary,
+  loadCareEvents, loadClinicalRecords, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
+  loadTrackingSummary,
 } from './lib/queries.js';
 import {
-  buildContextMarkdown, buildTrackingSummary, toIsoDate, type PlantContext, type TimelineItem,
+  buildContextMarkdown, buildTrackingSummary, toIsoDate, type ClinicalRecordItem, type PlantContext,
+  type TimelineItem,
 } from './lib/context-build.js';
 import { parsePhotosPerEntry, samplePhotos, seedFromWorkspace, type EntryPhotos } from './lib/photo-sampler.js';
 import { downloadPhotosAtomic } from './lib/photo-download.js';
@@ -44,6 +46,9 @@ async function main(): Promise<void> {
     const photoRows = await loadProgressPhotos(conn, entryIds);
     // Whole-record, window-independent (spec §7.1).
     const trackingRow = await loadTrackingSummary(conn, ctx.plantId);
+    // The same 3-month window as the event history: the doctor reads the recent case history the way a
+    // physician opens the chart before the examination.
+    const recordRows = await loadClinicalRecords(conn, ctx.plantId, months);
 
     // Build the chronological timeline (care events + progress entries merged by date).
     const timeline: TimelineItem[] = [
@@ -69,6 +74,10 @@ async function main(): Promise<void> {
       species: species ? { recordJson: parseJson(species.record), blogBodyEn: species.body_en ?? species.body_es ?? null } : null,
       tracking: buildTrackingSummary(trackingRow),
       timeline,
+      clinicalRecords: recordRows.map((r): ClinicalRecordItem => ({
+        recordedOn: toIsoDate(r.recorded_on),
+        body: String(r.body),
+      })),
     };
 
     // Write the JSON + Markdown context.
@@ -92,7 +101,7 @@ async function main(): Promise<void> {
     // Print the ABSOLUTE paths: cwd stays on the doctor checkout (so CLAUDE.md/.claude load), the workspace is
     // elsewhere, so a subagent/Read cannot resolve a bare `context/...`. Hand the operator the real paths to
     // read and to pass into every delegation.
-    console.log(`Wrote context for ${plantContext.plant.scientificName} (${timeline.length} timeline items, ${downloaded} photos).`);
+    console.log(`Wrote context for ${plantContext.plant.scientificName} (${timeline.length} timeline items, ${plantContext.clinicalRecords.length} clinical records, ${downloaded} photos).`);
     console.log(`  ${join(contextDir, 'plant-context.json')}`);
     console.log(`  ${join(contextDir, 'plant-context.md')}`);
     console.log(`  ${join(contextDir, 'photos')}/  (index.json inside)`);
