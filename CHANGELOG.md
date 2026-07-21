@@ -23,6 +23,16 @@ plant owner and for whoever operates this agent, not a commit dump.
   operation shapes kept inside the doctor, and that duplicate has been removed. The rules the doctor is held
   to are now exactly the ones the API enforces, so the two can never fall out of step. Nothing changes about
   what you can propose or how you approve it.
+- **The doctor can no longer move a plant between places.** `plant.update` still lets it rename or clear
+  the nickname, but relocating a plant to a different place is now the gardener's job alone — the API
+  refuses `placeId` on a doctor-filed proposal outright. This is an intentional reduction in the doctor's
+  autonomy, not a bug: it diagnoses, the gardener places. If more light would help, the doctor now says so
+  in its report instead of proposing the move itself.
+- **The doctor's session-workspace resolver, its API client, and its Codex/Claude subagent-parity tooling
+  now come from the shared species-schema package's `agent-kit`** instead of the doctor's own copies. Two of
+  those copies had already drifted from the Knowledge Engine's — reconciling them into one shared
+  implementation is what closes that gap for good. Nothing about how the doctor behaves changes; this is
+  purely where its own plumbing comes from.
 
 ### Added
 
@@ -48,6 +58,9 @@ plant owner and for whoever operates this agent, not a commit dump.
   accepted values, and one valid JSON example per operation — generated straight from the authoritative
   shared schema and kept honest by a check that fails the build if the reference ever drifts from it. The
   doctor is pointed at this file before it proposes, so it copies a known-valid shape instead of guessing.
+  It is now derived from the same **capability map** the API enforces, so it lists exactly the operations
+  and fields the doctor may actually propose — `placeId` no longer appears on `plant.update` here either,
+  which is what keeps this file from ever advertising a field the API would reject.
 
 ### Fixed
 
