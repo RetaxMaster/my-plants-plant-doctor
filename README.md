@@ -49,8 +49,8 @@ cp .env.example .env   # then edit DB_* to point at your MariaDB
 npm run dump-context   # DB-direct context loader + photo sampling/download (read)
 npm run care-plan      # fetch the computed care plan GET /plants/:id/care (read)
 npm run propose        # record a WRITE PROPOSAL the owner approves in the app (the ONLY write path)
-npm test               # vitest
-npm run typecheck      # tsc --noEmit
+npm test               # agents:check && tools:check && typecheck && vitest run (the full gate)
+npm run typecheck      # tsc --noEmit on its own — also runs as a step of `npm test`
 ```
 
 ### The write model: proposals, not writes
