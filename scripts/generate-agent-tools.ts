@@ -42,6 +42,8 @@ const example: Record<string, unknown> = {
   'frequency.set': { type: 'frequency.set', task: 'WATER', intervalDays: 9 },
   'frequency.clear': { type: 'frequency.clear', task: 'WATER' },
   'care.done': { type: 'care.done', task: 'WATER', occurredOn: '2026-07-16' },
+  'clinical_record.create': { type: 'clinical_record.create', body: '# Diagnosis\n\nEarly root rot; repotted into a drier mix.\n\n## Expect\n\nNo new fronds for ~3 weeks.' },
+  'clinical_record.update': { type: 'clinical_record.update', body: '# Diagnosis (revised)\n\nAlso showing spider-mite stippling on the undersides.' },
 };
 
 // The hand-authored example map is not automatable from a Zod schema and is not optional (spec §4.3): every
@@ -60,6 +62,8 @@ const invariants: InvariantMap = {
     'One operation per target — two ops touching the same field, entry, or task are rejected.',
     'Dates are calendar dates `YYYY-MM-DD`, never ISO instants.',
     '`null` clears a nullable field; `[]` clears `tags`; a proposal carries 1–10 operations.',
+    'A clinical record is DAY-SCOPED: one per plant per day. `clinical_record.update` targets TODAY\'s record and is refused once the day turns. Omit `recordedOn` — the server dates the record.',
+    '`body` is Markdown, max 20,000 characters.',
   ],
 };
 

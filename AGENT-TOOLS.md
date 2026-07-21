@@ -134,6 +134,33 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 }
 ```
 
+### `clinical_record.create`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | required |
+| `recordedOn` | string | optional |
+
+```json
+{
+  "type": "clinical_record.create",
+  "body": "# Diagnosis\n\nEarly root rot; repotted into a drier mix.\n\n## Expect\n\nNo new fronds for ~3 weeks."
+}
+```
+
+### `clinical_record.update`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | required |
+
+```json
+{
+  "type": "clinical_record.update",
+  "body": "# Diagnosis (revised)\n\nAlso showing spider-mite stippling on the undersides."
+}
+```
+
 ### Cross-field invariants
 
 - **proposal:** profile.update / plant.update / progress.update must each change at least one field (an op carrying only its type + target is rejected).
@@ -143,3 +170,5 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 - One operation per target — two ops touching the same field, entry, or task are rejected.
 - Dates are calendar dates `YYYY-MM-DD`, never ISO instants.
 - `null` clears a nullable field; `[]` clears `tags`; a proposal carries 1–10 operations.
+- A clinical record is DAY-SCOPED: one per plant per day. `clinical_record.update` targets TODAY's record and is refused once the day turns. Omit `recordedOn` — the server dates the record.
+- `body` is Markdown, max 20,000 characters.
