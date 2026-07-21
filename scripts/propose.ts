@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { loadDoctorContext } from './lib/context.js';
-import { createApiClient, ApiRequestError } from './lib/api.js';
+import { createApiClient, ApiRequestError } from '@retaxmaster/my-plants-species-schema/agent-kit/api';
 import { buildProposalRequest, parseProposalInput } from './lib/proposal-request.js';
 import { describeProposalOutcome } from './lib/proposal-outcome.js';
 

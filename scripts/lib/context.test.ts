@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { loadDoctorContext } from './context.js';
-import { WORKSPACE_ENV } from './workspace.js';
+import { loadDoctorContext, WORKSPACE_ENV } from './context.js';
 
 const saved = process.env[WORKSPACE_ENV];
 let dir: string;

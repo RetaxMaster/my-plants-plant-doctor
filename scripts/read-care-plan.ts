@@ -1,15 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadDoctorContext } from './lib/context.js';
-import { resolveSessionWorkspace } from './lib/workspace.js';
-import { createApiClient } from './lib/api.js';
+import { loadDoctorContext, sessionWorkspace } from './lib/context.js';
+import { createApiClient } from '@retaxmaster/my-plants-species-schema/agent-kit/api';
 
 // Fetch the ALREADY-COMPUTED care plan for the pinned plant: due tasks, the viability semaphore + reasons,
 // soilDrynessBeforeWatering, and crowding. This is what the system is actually doing now — the real output,
 // not the theory (spec §4.3).
 async function main(): Promise<void> {
   const ctx = loadDoctorContext();
-  const workspace = resolveSessionWorkspace();
+  const workspace = sessionWorkspace();
   const client = createApiClient(ctx);
   const plan = await client.getJson(`/plants/${ctx.plantId}/care`);
   const contextDir = join(workspace, 'context');

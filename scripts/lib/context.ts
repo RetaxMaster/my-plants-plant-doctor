@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveSessionWorkspace } from './workspace.js';
+import { resolveSessionWorkspace } from '@retaxmaster/my-plants-species-schema/agent-kit/workspace';
+
+/** The engine sets this to the session's scratch dir ABSOLUTE path. Deliberately NOT the process cwd:
+ * cwd stays on the doctor checkout so CLAUDE.md/.claude/agents load, and the workspace arrives ONLY
+ * through this variable. */
+export const WORKSPACE_ENV = 'PLANT_DOCTOR_SESSION_WORKSPACE';
+
+export const sessionWorkspace = () => resolveSessionWorkspace(WORKSPACE_ENV);
 
 // The plant pin + API credentials the platform (Spec 3) injects per run. `apiToken` is a short-lived
 // token scoped to (ownerId, plantId): it is the server-side enforcement of "only its own plant" for the
@@ -34,7 +41,7 @@ function requireString(obj: Record<string, unknown>, key: keyof DoctorContext): 
 // FAIL CLOSED on every failure mode (unset workspace, missing/malformed file, missing field). A doctor
 // with no pin must stop — it must NEVER default to reading every plant (spec §8).
 export function loadDoctorContext(): DoctorContext {
-  const path = join(resolveSessionWorkspace(), CONTEXT_FILENAME);
+  const path = join(sessionWorkspace(), CONTEXT_FILENAME);
   let raw: string;
   try {
     raw = readFileSync(path, 'utf8');

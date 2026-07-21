@@ -2,9 +2,8 @@ import { parseArgs } from 'node:util';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { toSpeciesSlug } from '@retaxmaster/my-plants-species-schema';
-import { connectToDb } from './lib/db.js';
-import { loadDoctorContext } from './lib/context.js';
-import { resolveSessionWorkspace } from './lib/workspace.js';
+import { connectToDb } from '@retaxmaster/my-plants-species-schema/agent-kit/db';
+import { loadDoctorContext, sessionWorkspace } from './lib/context.js';
 import {
   loadCareEvents, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies, loadTrackingSummary,
 } from './lib/queries.js';
@@ -19,7 +18,7 @@ import { downloadPhotosAtomic } from './lib/photo-download.js';
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { months: { type: 'string' }, full: { type: 'boolean' } } });
   const ctx = loadDoctorContext();
-  const workspace = resolveSessionWorkspace();
+  const workspace = sessionWorkspace();
   const months: number | null = values.full ? null : Number(values.months ?? ctx.months ?? 3);
   if (months !== null && (!Number.isInteger(months) || months < 1)) {
     console.error('--months must be a positive integer'); process.exit(2);
