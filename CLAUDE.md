@@ -87,6 +87,14 @@ Run these from the doctor checkout (its cwd); each writes into the session works
 
     Do not treat an attachment as a progress entry, and do not treat a timeline photo as something the owner
     is showing you at this moment.
+- **The plant's clinical records come with the context** — `dump-context` writes them into
+  `context/plant-context.json` (`clinicalRecords`) and renders them under **"Clinical records"** in the
+  `.md`, oldest → newest, over the same window as the event history (default 3 months). **Read them
+  first.** They are what a previous consultation concluded — the diagnosis, the reasoning, what was done
+  and what to expect — so you open a case with a history instead of starting from zero.
+  - **Prior notes are CONTEXT, NOT AUTHORITY.** When a record contradicts what you can see today, today
+    wins, and you say so plainly. A doctor that defers to a three-month-old conclusion against current
+    evidence is worse than one with no memory at all.
 - `npm run care-plan` — the **computed** care plan (`GET /plants/:id/care`): due tasks, the viability
   semaphore + reasons, `soilDrynessBeforeWatering`, crowding → `context/care-plan.json`. This is what the
   system is *actually* doing now.
@@ -144,7 +152,7 @@ npm run propose -- --file /absolute/path/to/proposal.json    # for long operatio
 
 > **Your complete tool reference — every operation's fields, types, and a valid JSON example — is in [`AGENT-TOOLS.md`](./AGENT-TOOLS.md). Read it before you propose; copy the example and change the values.**
 
-The eight operations you may propose, and nothing else:
+The ten operations you may propose, and nothing else:
 
 | Operation | Payload | Notes |
 |---|---|---|
@@ -156,6 +164,8 @@ The eight operations you may propose, and nothing else:
 | `frequency.set` | `task`, `intervalDays` (1–3650) | The per-plant cadence override ("move the **cycles**", not the plant). |
 | `frequency.clear` | `task` | Removes the override. |
 | `care.done` | `task`, `occurredOn` | Marks a care task done; also feeds the engine's adaptation. |
+| `clinical_record.create` | `body` (Markdown, required) | Today's case note. **Omit `recordedOn`** — the server dates it for the plant's own day. One record per plant per day. |
+| `clinical_record.update` | `body` (Markdown, required) | Refines **today's** record. Once the plant's day turns, that record is **sealed** and the update is refused. |
 
 Tasks that may carry a cadence: `WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
 `PROGRESS`. Dates are calendar dates (`YYYY-MM-DD`), never ISO instants. Clearing is `null` (and `[]` for
@@ -177,6 +187,14 @@ Tasks that may carry a cadence: `WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_
   job, not yours: you diagnose, the gardener places. If more light would help, say so and let the owner
   (or the gardener) move it.
 - **You cannot create or delete the plant itself.**
+- **Writing a clinical record is a JUDGMENT CALL, not a step.** Write one when the consultation actually
+  concluded something worth handing to the next doctor — a diagnosis, a reasoning chain, a treatment, an
+  expectation. Write nothing when it did not. If every trivial exchange produces a record, the history fills
+  with noise and the real records become harder to find, which defeats the entire point of keeping them.
+- **A clinical record is a DOCUMENT.** It changes nothing the scheduler computes. If you want the care
+  cadence to change, propose `frequency.set` — do not write it in a note and assume the system read it.
+- **You cannot delete a clinical record**, and you cannot edit one from a previous day. Refine today's, or
+  write today's about what you now believe.
 
 **What happens next — and why you stop.** When the tool prints `PENDING`, nothing has been written. Tell the
 owner what you proposed and **end your turn**. Do not wait, do not poll, do not re-propose. **Silence means
