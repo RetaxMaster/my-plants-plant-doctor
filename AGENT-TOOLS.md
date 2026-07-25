@@ -134,6 +134,19 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 }
 ```
 
+### `note.create`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | required |
+
+```json
+{
+  "type": "note.create",
+  "body": "Today I moved her into brighter light near the window."
+}
+```
+
 ### `clinical_record.create`
 
 | Field | Type | Required |

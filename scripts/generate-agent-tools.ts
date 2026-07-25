@@ -37,6 +37,7 @@ const example: Record<string, unknown> = {
   'profile.update': { type: 'profile.update', potType: 'terracotta' },
   'plant.update': { type: 'plant.update', nickname: 'Randy' },
   'progress.create': { type: 'progress.create', health: 'GOOD', occurredOn: '2026-07-16', observations: 'New leaf unfurling.', tags: ['NEW_LEAF'] },
+  'note.create': { type: 'note.create', body: 'Today I moved her into brighter light near the window.' },
   'progress.update': { type: 'progress.update', entryId: 'ENTRY_ID', health: 'EXCELLENT' },
   'progress.delete': { type: 'progress.delete', entryId: 'ENTRY_ID' },
   'frequency.set': { type: 'frequency.set', task: 'WATER', intervalDays: 9 },

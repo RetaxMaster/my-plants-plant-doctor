@@ -157,13 +157,14 @@ npm run propose -- --file /absolute/path/to/proposal.json    # for long operatio
 
 > **Your complete tool reference — every operation's fields, types, and a valid JSON example — is in [`AGENT-TOOLS.md`](./AGENT-TOOLS.md). Read it before you propose; copy the example and change the values.**
 
-The ten operations you may propose, and nothing else:
+The eleven operations you may propose, and nothing else:
 
 | Operation | Payload | Notes |
 |---|---|---|
 | `profile.update` | any of the 9 profile fields | absent = unchanged, `null` = clear. At least one field. |
 | `plant.update` | `nickname` | Renaming or clearing the nickname only. You cannot move the plant between places — see below. |
 | `progress.create` | `health` (required), `occurredOn`, `observations`, `sizeCm`, `tags` | **Text only.** No photos. |
+| `note.create` | `body` (required) | A free-form journal note on this plant. **Omit `plantId`** — your token is pinned to one plant. Text only. |
 | `progress.update` | `entryId` + any of `health`, `occurredOn`, `observations`, `sizeCm`, `tags` | Textual fields only. |
 | `progress.delete` | `entryId` | **Destructive and irreversible** — see below. |
 | `frequency.set` | `task`, `intervalDays` (1–3650) | The per-plant cadence override ("move the **cycles**", not the plant). |
