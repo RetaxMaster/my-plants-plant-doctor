@@ -69,6 +69,10 @@ plant owner and for whoever operates this agent, not a commit dump.
   months of clinical records, read oldest to newest, so a diagnosis starts from what a previous session
   already concluded instead of from zero — while still treating an old note as context to weigh, never as
   authority over what it observes today.
+- **The doctor can now leave a free-text note on the plant's timeline**, via the new `note.create`
+  operation — a quick "watered by hand today" alongside its clinical records, distinct from a clinical
+  note: a note is just a line on the record, not a diagnosis. Like every proposal, it is applied only once
+  you approve it.
 
 ### Fixed
 
