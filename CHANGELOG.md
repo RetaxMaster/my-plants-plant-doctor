@@ -73,6 +73,14 @@ plant owner and for whoever operates this agent, not a commit dump.
   operation — a quick "watered by hand today" alongside its clinical records, distinct from a clinical
   note: a note is just a line on the record, not a diagnosis. Like every proposal, it is applied only once
   you approve it.
+- **The doctor can now ask to move a plant to the pantheon or mark it as gifted**, via the new
+  `plant.memorialize`/`plant.gift` operations — for a plant that has died or that you've decided to give
+  away. Because a memorial can't be undone, the doctor is instructed to ask you to say so explicitly, in
+  words, before it ever sends either request — over and above the approval you'd give it in the app anyway.
+  It cannot bring a plant back on its own: reviving one from gifted is something only you can do.
+- **The doctor's context now tolerates a plant with no health rating on its most recent entry** — the case
+  where a plant was just registered as a memorial or a gift with photos still being added. It reads this as
+  simply "not yet rated" rather than misreading it as anything else.
 
 ### Fixed
 
