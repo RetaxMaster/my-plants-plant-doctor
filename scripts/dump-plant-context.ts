@@ -54,7 +54,9 @@ async function main(): Promise<void> {
     const timeline: TimelineItem[] = [
       ...careRows.map((r) => ({ kind: 'care' as const, occurredOn: toIsoDate(r.occurred_on), task: String(r.task), type: String(r.type), payload: r.payload ?? null })),
       ...entryRows.map((r) => ({
-        kind: 'progress' as const, entryId: String(r.id), occurredOn: toIsoDate(r.occurred_on), health: String(r.health),
+        // `health` is nullable: an imported progress entry (Task 18) carries none. Preserve null rather than
+        // coercing it to the literal string "null" — see toDoctorHealth().
+        kind: 'progress' as const, entryId: String(r.id), occurredOn: toIsoDate(r.occurred_on), health: toDoctorHealth(r.health),
         observations: r.observations ?? null, sizeCm: r.size_cm ?? null,
         tags: parseTags(r.tags), photoCount: photoRows.filter((p) => p.entry_id === r.id).length,
       })),
@@ -91,7 +93,7 @@ async function main(): Promise<void> {
     // context/photos — so a reader/subagent only ever sees the PREVIOUS complete version or the NEW complete
     // version, never a partial dir, and a mid-download failure leaves the prior context/photos untouched.
     const entriesChrono: EntryPhotos[] = entryRows.map((e) => ({
-      entryId: String(e.id), occurredOn: toIsoDate(e.occurred_on), health: String(e.health),
+      entryId: String(e.id), occurredOn: toIsoDate(e.occurred_on), health: toDoctorHealth(e.health),
       photos: photoRows.filter((p) => p.entry_id === e.id).map((p) => ({ imageUrl: String(p.image_url), sortOrder: Number(p.sort_order), status: String(p.status) })),
     }));
     const sampled = samplePhotos(entriesChrono, photosPerEntry, seedFromWorkspace(workspace));
@@ -112,6 +114,10 @@ async function main(): Promise<void> {
 
 function parseJson(v: unknown): unknown { return typeof v === 'string' ? JSON.parse(v) : v; }
 function parseTags(v: unknown): string[] { const j = parseJson(v); return Array.isArray(j) ? j.map(String) : []; }
+// A progress entry's `health` is nullable: an IMPORTED entry (Task 18) carries none. `String(null)` would
+// coerce it to the literal string "null" — indistinguishable from a real value once spliced into the
+// rendered context — so preserve null explicitly instead of stringifying it away.
+function toDoctorHealth(v: unknown): string | null { return v == null ? null : String(v); }
 function deriveScientific(slug: string): string { void toSpeciesSlug; return slug.replace(/-/g, ' '); }
 function pickProfile(r: Record<string, unknown>) {
   return { windowDistance: r.window_distance, growLight: r.grow_light, potType: r.pot_type, potSizeCm: r.pot_size_cm,

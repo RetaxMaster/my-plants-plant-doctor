@@ -174,6 +174,30 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 }
 ```
 
+### `plant.memorialize`
+
+| Field | Type | Required |
+|---|---|---|
+
+
+```json
+{
+  "type": "plant.memorialize"
+}
+```
+
+### `plant.gift`
+
+| Field | Type | Required |
+|---|---|---|
+
+
+```json
+{
+  "type": "plant.gift"
+}
+```
+
 ### Cross-field invariants
 
 - **proposal:** profile.update / plant.update / progress.update must each change at least one field (an op carrying only its type + target is rejected).

@@ -132,6 +132,21 @@ describe('buildContextMarkdown', () => {
     expect(md).toContain('**Acquired on:** —');
     expect(md).toContain('**Cover image:** —');
   });
+
+  // An IMPORTED progress entry (Task 18) carries no health rating. The renderer must omit the `health=…`
+  // bit entirely rather than coerce it into the literal string "null" — which would be indistinguishable
+  // from a real (and nonexistent) `PROGRESS_HEALTH_VALUES` member once spliced into the agent's context.
+  it('renders a null-health import entry without the literal string "null"', () => {
+    const md = buildContextMarkdown({
+      ...ctx,
+      timeline: [
+        { kind: 'progress', entryId: 'entry-imported', occurredOn: '2026-04-01', health: null, observations: null, sizeCm: null, tags: [], photoCount: 0 },
+      ],
+    });
+    expect(md).toContain('entry=entry-imported');
+    expect(md).not.toContain('health=null');
+    expect(md).not.toContain('null');
+  });
 });
 
 describe('buildTrackingSummary', () => {

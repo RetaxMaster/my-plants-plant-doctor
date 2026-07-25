@@ -45,6 +45,10 @@ const example: Record<string, unknown> = {
   'care.done': { type: 'care.done', task: 'WATER', occurredOn: '2026-07-16' },
   'clinical_record.create': { type: 'clinical_record.create', body: '# Diagnosis\n\nEarly root rot; repotted into a drier mix.\n\n## Expect\n\nNo new fronds for ~3 weeks.' },
   'clinical_record.update': { type: 'clinical_record.update', body: '# Diagnosis (revised)\n\nAlso showing spider-mite stippling on the undersides.' },
+  // No `plantId` in the doctor's example: AGENT_CAPABILITIES withholds it for every plant-scoped op (the
+  // doctor is pinned to one plant), and these two carry no other fields.
+  'plant.memorialize': { type: 'plant.memorialize' },
+  'plant.gift': { type: 'plant.gift' },
 };
 
 // The hand-authored example map is not automatable from a Zod schema and is not optional (spec §4.3): every

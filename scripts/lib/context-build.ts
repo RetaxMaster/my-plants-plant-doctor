@@ -4,7 +4,9 @@ export interface TimelineProgressEntry {
   // `progress.delete` operations target an existing entry, and the doctor must be able to reference ANY
   // entry — including one whose photos were not sampled/downloaded (photos/index.json only carries the ids
   // of sampled entries). Dropping it here would make photo-less entries un-proposable.
-  kind: 'progress'; entryId: string; occurredOn: string; health: string; observations: string | null;
+  // `health` is nullable: an IMPORTED progress entry (Task 18) carries no health rating, unlike an entry the
+  // owner or an agent captured through the normal flow, where it is always required.
+  kind: 'progress'; entryId: string; occurredOn: string; health: string | null; observations: string | null;
   sizeCm: number | null; tags: string[]; photoCount: number;
 }
 export type TimelineItem = TimelineCareEvent | TimelineProgressEntry;
@@ -139,8 +141,11 @@ export function buildContextMarkdown(ctx: PlantContext): string {
       lines.push(`- \`${item.occurredOn}\` **care/${item.task}** ${item.type}${item.payload ? ` — ${JSON.stringify(item.payload)}` : ''}`);
     } else {
       // Surface the entryId so the operator can propose a `progress.update` / `progress.delete` for that
-      // entry straight from the timeline.
-      const bits = [`entry=${item.entryId}`, `health=${item.health}`];
+      // entry straight from the timeline. `health` is omitted (never rendered as the literal string
+      // `"null"`) for an imported entry that carries none — mirroring how `sizeCm`/`tags`/`observations`
+      // are each only rendered when present.
+      const bits = [`entry=${item.entryId}`];
+      if (item.health != null) bits.push(`health=${item.health}`);
       if (item.sizeCm != null) bits.push(`size=${item.sizeCm}cm`);
       if (item.tags.length) bits.push(`tags=[${item.tags.join(', ')}]`);
       if (item.photoCount) bits.push(`${item.photoCount} photo(s)`);

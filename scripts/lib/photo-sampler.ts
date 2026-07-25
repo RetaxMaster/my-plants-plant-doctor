@@ -1,12 +1,13 @@
 export interface EntryPhoto { imageUrl: string; sortOrder: number; status: string; }
-export interface EntryPhotos { entryId: string; occurredOn: string; health: string; photos: EntryPhoto[]; }
+// `health` is nullable: an imported progress entry (Task 18) carries none.
+export interface EntryPhotos { entryId: string; occurredOn: string; health: string | null; photos: EntryPhoto[]; }
 
 export interface SampledPhoto {
   fileName: string;   // NN__<occurredOn>__<k>.webp — a plain sort IS the timeline
   imageUrl: string;
   entryId: string;
   occurredOn: string;
-  health: string;
+  health: string | null;
   sortOrder: number;
 }
 
