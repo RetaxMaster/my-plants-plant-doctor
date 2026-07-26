@@ -59,6 +59,7 @@ const ctx: PlantContext = {
   plant: {
     id: 'p1', nickname: 'Randy', speciesSlug: 'nephrolepis-biserrata', scientificName: 'Nephrolepis biserrata',
     acquiredOn: '2024-03-11', coverImageUrl: 'https://cdn.test/randy.jpg',
+    lifecycleState: 'ACTIVE', lifecycleChangedOn: null, frozenPlaceLabel: null, frozenCityLabel: null,
     profile: {
       windowDistance: 'NEAR', growLight: false, potType: 'plastic', potSizeCm: 18, hasDrainage: true,
       soilMix: 'peat', growthHabit: 'UPRIGHT', ageMonths: 48, nearHeater: false,
@@ -146,6 +147,56 @@ describe('buildContextMarkdown', () => {
     expect(md).toContain('entry=entry-imported');
     expect(md).not.toContain('health=null');
     expect(md).not.toContain('null');
+  });
+});
+
+// A FROZEN plant (MEMORIAL/GIFTED) must announce itself at the top of the context so the doctor knows — from
+// the context load, not from a bounced proposal — that it may diagnose/audit read-only but must not propose a
+// change. ACTIVE (the common case) adds no notice at all.
+describe('lifecycle notice — a frozen plant announces itself before the doctor reads a line', () => {
+  it('renders NO frozen notice for an ACTIVE plant', () => {
+    const md = buildContextMarkdown(ctx); // ctx is ACTIVE
+    expect(md).not.toContain('FROZEN');
+    expect(md).not.toContain('pantheon');
+    expect(md).not.toContain('can no longer be edited');
+  });
+
+  it('shouts the pantheon notice above the fold for a MEMORIAL plant, and keeps reads open', () => {
+    const md = buildContextMarkdown({
+      ...ctx,
+      plant: {
+        ...ctx.plant, lifecycleState: 'MEMORIAL', lifecycleChangedOn: '2026-07-24',
+        frozenPlaceLabel: 'Study', frozenCityLabel: 'CDMX',
+      },
+    });
+    expect(md).toContain('Lifecycle — this plant is FROZEN');
+    expect(md).toContain('pantheon');
+    expect(md).toContain('can no longer be edited');
+    // Reads stay open, writes do not — both must be stated so the doctor knows its actual role.
+    expect(md).toMatch(/diagnose/i);
+    expect(md).toContain('read-only');
+    expect(md).toMatch(/must \*\*NOT\*\* do is propose|rejects every write proposal/);
+    // The place it last lived in is surfaced (a frozen plant has no live place/city block).
+    expect(md).toContain('It last lived in:');
+    expect(md).toContain('Study');
+    expect(md).toContain('CDMX');
+    expect(md).toContain('2026-07-24');
+    // Above the fold: the notice precedes the timeline.
+    expect(md.indexOf('this plant is FROZEN')).toBeLessThan(md.indexOf('## Timeline'));
+  });
+
+  it('renders the gifted notice, worded for a reversible transition, for a GIFTED plant', () => {
+    const md = buildContextMarkdown({
+      ...ctx,
+      plant: { ...ctx.plant, lifecycleState: 'GIFTED', frozenPlaceLabel: null, frozenCityLabel: null },
+    });
+    expect(md).toContain('this plant is FROZEN');
+    expect(md).toContain('gifted');
+    expect(md).toContain('can no longer be edited');
+    expect(md).toMatch(/bring it back into the garden/i);
+    expect(md).not.toContain('pantheon');
+    // No place label → no "last lived in" line (never a dangling empty label).
+    expect(md).not.toContain('It last lived in:');
   });
 });
 
@@ -265,7 +316,9 @@ describe('clinical records in the context', () => {
     window: { months: 3 },
     plant: {
       id: 'p1', nickname: null, speciesSlug: 'nephrolepis-biserrata', scientificName: 'Nephrolepis biserrata',
-      acquiredOn: null, coverImageUrl: null, profile: {}, place: {}, city: {},
+      acquiredOn: null, coverImageUrl: null,
+      lifecycleState: 'ACTIVE', lifecycleChangedOn: null, frozenPlaceLabel: null, frozenCityLabel: null,
+      profile: {}, place: {}, city: {},
     },
     species: null,
     tracking: { trackingStartedOn: null, totalCareEvents: 0, totalProgressEntries: 0 },

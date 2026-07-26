@@ -28,6 +28,13 @@ export interface PlantContext {
     id: string; nickname: string | null; speciesSlug: string; scientificName: string | null;
     // Stored constants (spec §7.1): read directly, NEVER inferred from the timeline and never windowed.
     acquiredOn: string | null; coverImageUrl: string | null;
+    // Lifecycle. ACTIVE by default. A MEMORIAL (pantheon) or GIFTED plant is FROZEN: its record is sealed and
+    // the API rejects EVERY write proposal the doctor could file on it. Surfaced here so the doctor learns
+    // from the context load — not from a rejected proposal — that it may diagnose/audit read-only but must not
+    // propose a change. A frozen plant also keeps no live place/city, so the labels it last lived in are
+    // frozen onto the plant row and shown in the notice instead of the (now empty) place/city blocks.
+    lifecycleState: 'ACTIVE' | 'MEMORIAL' | 'GIFTED'; lifecycleChangedOn: string | null;
+    frozenPlaceLabel: string | null; frozenCityLabel: string | null;
     profile: Record<string, unknown>; place: Record<string, unknown>; city: Record<string, unknown>;
   };
   species: { recordJson: unknown; blogBodyEn: string | null } | null;
@@ -94,6 +101,39 @@ function fenceFor(body: string): string {
   return '`'.repeat(Math.max(3, longestInsideBody + 1));
 }
 
+// A FROZEN plant (MEMORIAL/GIFTED) is the one case the doctor must know about before it reads a single
+// timeline entry: its record is sealed, so every write proposal it could file is rejected by the API. This
+// notice is rendered PROMINENTLY at the top of the context — above the fold, before Tracking window — so the
+// doctor learns its role on this plant from the context load, not from a bounced proposal. ACTIVE returns no
+// notice at all (the common case adds no noise). The wording mirrors the API's own
+// `frozenPlantRejectionMessage` ("in the pantheon / was gifted and can no longer be edited") so the context
+// and the rejection the doctor would otherwise hit tell the same story.
+function frozenLifecycleNotice(p: PlantContext['plant']): string[] {
+  if (p.lifecycleState === 'ACTIVE') return [];
+  const isMemorial = p.lifecycleState === 'MEMORIAL';
+  const headline = isMemorial
+    ? 'This plant is in the **pantheon** (memorialized) and can no longer be edited.'
+    : 'This plant was **gifted** and can no longer be edited.';
+  const reviveNote = isMemorial
+    ? 'A memorial is permanent; only the owner could ever change that, in the app — never you.'
+    : 'The owner can bring it back into the garden from the app — that is their decision, never a proposal you make.';
+  const livedIn = p.frozenPlaceLabel
+    ? `**It last lived in:** ${p.frozenPlaceLabel}${p.frozenCityLabel ? ` · ${p.frozenCityLabel}` : ''}` +
+      `${p.lifecycleChangedOn ? `  ·  **frozen on** ${p.lifecycleChangedOn}` : ''}.`
+    : null;
+  const lines: string[] = [];
+  lines.push('## ⚠️ Lifecycle — this plant is FROZEN');
+  lines.push(`> ${headline}`);
+  lines.push('>');
+  lines.push('> You remain **fully consultable, read-only**: diagnose it, audit its history, answer questions');
+  lines.push('> about it — all of that still works and is welcome. What you must **NOT** do is propose a change:');
+  lines.push('> the API rejects every write proposal on a frozen plant, so a proposal would only bounce. If the');
+  lines.push(`> owner asks you to edit it, say plainly that it is frozen and cannot be edited. ${reviveNote}`);
+  if (livedIn) { lines.push('>'); lines.push(`> ${livedIn}`); }
+  lines.push('');
+  return lines;
+}
+
 // Render the JSON context as a human-skimmable Markdown "biography" the operator + subagents can read as a
 // timeline. The timeline array is already chronological (queries ORDER BY occurred_on ASC).
 export function buildContextMarkdown(ctx: PlantContext): string {
@@ -115,6 +155,9 @@ export function buildContextMarkdown(ctx: PlantContext): string {
   lines.push(`**Window:** ${ctx.window.months === null ? 'full history' : `${ctx.window.months} months`}  ·  **Generated:** ${ctx.generatedAt}`);
   lines.push(`**Acquired on:** ${p.acquiredOn ?? '—'}  ·  **Cover image:** ${p.coverImageUrl ?? '—'}`);
   lines.push('');
+  // The frozen-plant notice (MEMORIAL/GIFTED), if any — rendered above the fold so the doctor knows its role
+  // on this plant before it reads a single timeline entry. ACTIVE adds nothing here.
+  lines.push(...frozenLifecycleNotice(p));
   // ALWAYS rendered, whatever the window: it tells the agent how much history it is NOT seeing, so it can
   // decide to reload with --full. It is NOT age — see the warning below (spec §7.1).
   lines.push('## Tracking window');

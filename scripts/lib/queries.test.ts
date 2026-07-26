@@ -36,6 +36,18 @@ describe('read query builders — one plant, DB-side date window', () => {
     await loadPlantBundle({ execute } as never, 'plant-7');
     expect(execute.mock.calls[0][1]).toEqual(['plant-7']);
   });
+
+  // The lifecycle columns must be part of the bundle: they drive the frozen-plant notice the doctor reads at
+  // context load. A regression that dropped them would silently render every frozen plant as ACTIVE again.
+  it('loadPlantBundle fetches the lifecycle state + frozen labels', async () => {
+    const execute = vi.fn().mockResolvedValue([[{ id: 'plant-7', species_slug: 'monstera-deliciosa' }], []]);
+    await loadPlantBundle({ execute } as never, 'plant-7');
+    const sql = String(execute.mock.calls[0][0]);
+    expect(sql).toContain('lifecycle_state');
+    expect(sql).toContain('lifecycle_changed_at');
+    expect(sql).toContain('frozen_place_label');
+    expect(sql).toContain('frozen_city_label');
+  });
 });
 
 describe('buildTrackingSummaryQuery', () => {

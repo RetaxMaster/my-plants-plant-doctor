@@ -71,6 +71,12 @@ async function main(): Promise<void> {
         // Stored constants the queries already fetched and previously discarded (spec §4, §7.1).
         acquiredOn: plant.acquired_on == null ? null : toIsoDate(plant.acquired_on),
         coverImageUrl: plant.cover_image_url == null ? null : String(plant.cover_image_url),
+        // Lifecycle: a MEMORIAL/GIFTED plant is frozen (record sealed, every write proposal rejected). The
+        // doctor needs to know this at load time, so it flows into the context (and the rendered notice).
+        lifecycleState: toLifecycleState(plant.lifecycle_state),
+        lifecycleChangedOn: plant.lifecycle_changed_at == null ? null : toIsoDate(plant.lifecycle_changed_at),
+        frozenPlaceLabel: plant.frozen_place_label == null ? null : String(plant.frozen_place_label),
+        frozenCityLabel: plant.frozen_city_label == null ? null : String(plant.frozen_city_label),
         profile: pickProfile(plant), place: pickPlace(plant), city: pickCity(plant),
       },
       species: species ? { recordJson: parseJson(species.record), blogBodyEn: species.body_en ?? species.body_es ?? null } : null,
@@ -118,6 +124,11 @@ function parseTags(v: unknown): string[] { const j = parseJson(v); return Array.
 // coerce it to the literal string "null" — indistinguishable from a real value once spliced into the
 // rendered context — so preserve null explicitly instead of stringifying it away.
 function toDoctorHealth(v: unknown): string | null { return v == null ? null : String(v); }
+// The lifecycle_state column is a closed enum. Default anything unexpected (or a null from an older row) to
+// ACTIVE — the safe reading, since only MEMORIAL/GIFTED triggers the "frozen" notice and freezes writes.
+function toLifecycleState(v: unknown): 'ACTIVE' | 'MEMORIAL' | 'GIFTED' {
+  return v === 'MEMORIAL' || v === 'GIFTED' ? v : 'ACTIVE';
+}
 function deriveScientific(slug: string): string { void toSpeciesSlug; return slug.replace(/-/g, ' '); }
 function pickProfile(r: Record<string, unknown>) {
   return { windowDistance: r.window_distance, growLight: r.grow_light, potType: r.pot_type, potSizeCm: r.pot_size_cm,

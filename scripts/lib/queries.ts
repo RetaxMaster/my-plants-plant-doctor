@@ -89,6 +89,7 @@ export async function loadPlantBundle(conn: Pick<Connection, 'execute'>, plantId
   const rows = await run(conn, {
     sql:
       'SELECT p.`id`, p.`nickname`, p.`species_slug`, p.`acquired_on`, p.`cover_image_url`, ' +
+      'p.`lifecycle_state`, p.`lifecycle_changed_at`, p.`frozen_place_label`, p.`frozen_city_label`, ' +
       'pr.`window_distance`, pr.`grow_light`, pr.`pot_type`, pr.`pot_size_cm`, pr.`has_drainage`, ' +
       'pr.`soil_mix`, pr.`growth_habit`, pr.`age_months`, pr.`near_heater`, ' +
       'pl.`name` AS place_name, pl.`indoor`, pl.`light_type`, pl.`climate_controlled`, ' +
