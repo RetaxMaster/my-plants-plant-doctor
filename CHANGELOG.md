@@ -33,6 +33,19 @@ plant owner and for whoever operates this agent, not a commit dump.
   those copies had already drifted from the Knowledge Engine's — reconciling them into one shared
   implementation is what closes that gap for good. Nothing about how the doctor behaves changes; this is
   purely where its own plumbing comes from.
+- **The doctor now reads the species' research brief instead of the published guide.** The brief is the
+  raw primary research from which the species was curated — it is the authoritative source the doctor reasons
+  from. The published guide is an editorial reinterpretation written for humans and is illustrative, not
+  authoritative. During the one-time re-curation, species with no saved brief yet will fall back to the guide;
+  once the re-curation completes, every species will have its research brief and the fallback will not be
+  needed.
+- **The doctor's tool reference now documents what each measurement field means and that a height in prose is
+  invisible to the care engine.** The reference (`AGENT-TOOLS.md`) is generated from the species-schema's
+  capability map and operation definitions, kept in sync by a build check that fails if it drifts. The
+  reference explicitly states: `sizeCm` on a progress entry holds the measured height in centimetres and is
+  what the scheduler reads to detect crowding; `potSizeCm` on the profile holds the pot's rim diameter; a
+  height mentioned only in prose (`observations`) does not affect any care schedule and is invisible to the
+  engine — it is only for the record.
 
 ### Added
 
