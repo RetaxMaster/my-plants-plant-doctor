@@ -57,6 +57,14 @@ describe('buildSpeciesContext', () => {
     expect(esOnly!.blogBodyEn).toBe('Blog ES');
   });
 
+  it('treats an empty-string research_brief the same as a missing one — never populates both fields (regression)', () => {
+    // The exact bug Codex found: `researchBrief ? null : fallback` uses truthiness, so a non-null but EMPTY
+    // string (falsy, not null) slipped past the mutual-exclusion check and populated blogBodyEn too.
+    const out = buildSpeciesContext({ record: LEGACY_RECORD, research_brief: '', body_en: 'Blog EN', body_es: 'Blog ES' });
+    expect(out!.researchBrief).toBeNull();
+    expect(out!.blogBodyEn).toBe('Blog EN');
+  });
+
   it('returns null for a species row that does not exist', () => {
     expect(buildSpeciesContext(null)).toBeNull();
   });

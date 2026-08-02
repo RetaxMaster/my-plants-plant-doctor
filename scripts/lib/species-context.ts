@@ -38,12 +38,21 @@ export function buildSpeciesContext(row: SpeciesContextRow | null | undefined): 
   // .parse, not .safeParse: a species record that no longer satisfies the contract is a real defect, and a
   // doctor reasoning over a silently half-loaded record is worse than one that stops and reports.
   const recordJson = speciesRecordSchema.parse(raw);
-  const researchBrief = row.research_brief == null ? null : String(row.research_brief);
+  // An empty-string `research_brief` carries no research content, so it is normalized to `null` right here —
+  // the same "no brief yet" state as a genuinely NULL column. Doing it at the source (rather than only in the
+  // `blogBodyEn` check below) means every consumer of `researchBrief` — this function's own mutual-exclusion
+  // check, the Markdown renderer in context-build.ts, and any future reader — sees one unambiguous null state
+  // instead of having to independently remember that '' also means "absent".
+  const researchBriefRaw = row.research_brief == null ? null : String(row.research_brief);
+  const researchBrief = researchBriefRaw === '' ? null : researchBriefRaw;
   return {
     recordJson,
     researchBrief,
-    blogBodyEn: researchBrief
-      ? null
-      : ((row.body_en as string | null) ?? (row.body_es as string | null) ?? null),
+    // Explicit null check, not truthiness: `researchBrief` is normalized above so '' can never reach here,
+    // but the check itself stays a null comparison so the mutual-exclusion invariant (blogBodyEn is non-null
+    // only when researchBrief is null) cannot silently break again if that normalization ever moves.
+    blogBodyEn: researchBrief == null
+      ? ((row.body_en as string | null) ?? (row.body_es as string | null) ?? null)
+      : null,
   };
 }
