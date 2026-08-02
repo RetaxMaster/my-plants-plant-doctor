@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { toSpeciesSlug } from '@retaxmaster/my-plants-species-schema';
 import { connectToDb } from '@retaxmaster/my-plants-species-schema/agent-kit/db';
 import { loadDoctorContext, sessionWorkspace } from './lib/context.js';
+import { buildSpeciesContext, type SpeciesContextRow } from './lib/species-context.js';
 import {
   loadCareEvents, loadClinicalRecords, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
   loadTrackingSummary,
@@ -79,7 +80,11 @@ async function main(): Promise<void> {
         frozenCityLabel: plant.frozen_city_label == null ? null : String(plant.frozen_city_label),
         profile: pickProfile(plant), place: pickPlace(plant), city: pickCity(plant),
       },
-      species: species ? { recordJson: parseJson(species.record), blogBodyEn: species.body_en ?? species.body_es ?? null } : null,
+      // `RowDataPacket`'s type is a bare index signature, so TS does not structurally see it as carrying the
+      // named `record`/`research_brief`/`body_en`/`body_es` columns the SELECT actually returns (see
+      // loadSpecies() in lib/queries.ts) — the same reason pickProfile()/pickPlace()/pickCity() below accept
+      // `Record<string, unknown>` rather than a named row type. Narrow with the row's real runtime shape.
+      species: buildSpeciesContext(species as unknown as SpeciesContextRow | null),
       tracking: buildTrackingSummary(trackingRow),
       timeline,
       clinicalRecords: recordRows.map((r): ClinicalRecordItem => ({

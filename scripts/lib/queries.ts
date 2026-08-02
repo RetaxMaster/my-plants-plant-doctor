@@ -136,7 +136,8 @@ export async function loadTrackingSummary(
 export async function loadSpecies(conn: Pick<Connection, 'execute'>, speciesSlug: string): Promise<RowDataPacket | null> {
   const rows = await run(conn, {
     sql:
-      'SELECT s.`slug`, s.`scientific_name`, s.`record`, b.`body_es`, b.`body_en`, b.`status` AS blog_status ' +
+      'SELECT s.`slug`, s.`scientific_name`, s.`record`, s.`research_brief`, ' +
+      'b.`body_es`, b.`body_en`, b.`status` AS blog_status ' +
       'FROM `species` s LEFT JOIN `blogposts` b ON b.`species_slug` = s.`slug` ' +
       'WHERE s.`slug` = ? LIMIT 1',
     params: [speciesSlug],
