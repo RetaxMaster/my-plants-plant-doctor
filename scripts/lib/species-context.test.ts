@@ -65,6 +65,20 @@ describe('buildSpeciesContext', () => {
     expect(out!.blogBodyEn).toBe('Blog EN');
   });
 
+  it('treats a whitespace-only research_brief the same as a missing one — never populates both fields (regression)', () => {
+    // The exact bug this closes: `=== ''` normalizes an EXACT empty string but not a whitespace-only one
+    // (e.g. '   ' or '\n'), so a whitespace-only brief slipped past the mutual-exclusion check, producing a
+    // non-null but effectively blank researchBrief AND a suppressed (null) blogBodyEn fallback — worse than
+    // either alternative alone.
+    const spaces = buildSpeciesContext({ record: LEGACY_RECORD, research_brief: '   ', body_en: 'Blog EN', body_es: 'Blog ES' });
+    expect(spaces!.researchBrief).toBeNull();
+    expect(spaces!.blogBodyEn).toBe('Blog EN');
+
+    const whitespace = buildSpeciesContext({ record: LEGACY_RECORD, research_brief: '\n\t', body_en: null, body_es: 'Blog ES' });
+    expect(whitespace!.researchBrief).toBeNull();
+    expect(whitespace!.blogBodyEn).toBe('Blog ES');
+  });
+
   it('returns null for a species row that does not exist', () => {
     expect(buildSpeciesContext(null)).toBeNull();
   });

@@ -38,13 +38,16 @@ export function buildSpeciesContext(row: SpeciesContextRow | null | undefined): 
   // .parse, not .safeParse: a species record that no longer satisfies the contract is a real defect, and a
   // doctor reasoning over a silently half-loaded record is worse than one that stops and reports.
   const recordJson = speciesRecordSchema.parse(raw);
-  // An empty-string `research_brief` carries no research content, so it is normalized to `null` right here —
-  // the same "no brief yet" state as a genuinely NULL column. Doing it at the source (rather than only in the
+  // An empty or WHITESPACE-ONLY `research_brief` carries no research content, so it is normalized to `null`
+  // right here — the same "no brief yet" state as a genuinely NULL column. Trimming before the emptiness
+  // check matters: a value like '   ' or '\n' is non-empty by `=== ''` but renders as an effectively blank
+  // "RESEARCH BRIEF" section while also (via the mutual-exclusion check below) suppressing the `blogBodyEn`
+  // fallback — worse than either alternative alone. Doing this at the source (rather than only in the
   // `blogBodyEn` check below) means every consumer of `researchBrief` — this function's own mutual-exclusion
   // check, the Markdown renderer in context-build.ts, and any future reader — sees one unambiguous null state
-  // instead of having to independently remember that '' also means "absent".
+  // instead of having to independently remember that '' (or whitespace) also means "absent".
   const researchBriefRaw = row.research_brief == null ? null : String(row.research_brief);
-  const researchBrief = researchBriefRaw === '' ? null : researchBriefRaw;
+  const researchBrief = researchBriefRaw === null || researchBriefRaw.trim() === '' ? null : researchBriefRaw;
   return {
     recordJson,
     researchBrief,
