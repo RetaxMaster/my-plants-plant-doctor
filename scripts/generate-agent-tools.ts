@@ -49,6 +49,10 @@ const example: Record<string, unknown> = {
   // doctor is pinned to one plant), and these two carry no other fields.
   'plant.memorialize': { type: 'plant.memorialize' },
   'plant.gift': { type: 'plant.gift' },
+  // Same `plantId`-withheld pattern as above — the doctor's token is already pinned to one plant.
+  // `refreshedOn` is a calendar date (never an ISO instant); `charged` is optional (omitted here means
+  // "derive from the mix", per src/feedback/substrate.write-core.ts).
+  'substrate.refresh': { type: 'substrate.refresh', refreshedOn: '2026-07-16' },
 };
 
 // The hand-authored example map is not automatable from a Zod schema and is not optional (spec §4.3): every

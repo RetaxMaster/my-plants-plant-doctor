@@ -170,7 +170,7 @@ npm run propose -- --file /absolute/path/to/proposal.json    # for long operatio
 
 > **Your complete tool reference — every operation's fields, types, and a valid JSON example — is in [`AGENT-TOOLS.md`](./AGENT-TOOLS.md). Read it before you propose; copy the example and change the values.**
 
-The thirteen operations you may propose, and nothing else:
+The fourteen operations you may propose, and nothing else:
 
 | Operation | Payload | Notes |
 |---|---|---|
@@ -187,6 +187,7 @@ The thirteen operations you may propose, and nothing else:
 | `clinical_record.update` | `body` (Markdown, required) | Refines **today's** record. Once the plant's day turns, that record is **sealed** and the update is refused. |
 | `plant.memorialize` | (no fields) | Move THIS plant to the pantheon — a permanent memorial. **Ask for explicit verbal authorization first** (see the rule below). |
 | `plant.gift` | (no fields) | Mark THIS plant as gifted (reversible by the owner). **Ask for explicit verbal authorization first.** |
+| `substrate.refresh` | `refreshedOn` (required), `charged` (optional) | Records that the plant's medium was renewed on a given calendar date. **Omit `plantId`** — your token is pinned to one plant. Omit `charged` to let the engine derive it from the mix; set it explicitly only when you actually know the medium's nutrient state. |
 
 Tasks that may carry a cadence: `WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
 `PROGRESS`. Dates are calendar dates (`YYYY-MM-DD`), never ISO instants. Clearing is `null` (and `[]` for
