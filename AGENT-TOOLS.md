@@ -223,6 +223,7 @@ Your one write tool is `npm run propose`. It records a proposal: `{ "summary": "
 ### Rules enforced outside the schema
 
 - One operation per target — two ops touching the same field, entry, or task are rejected.
+- `care.done`: `potSizeCm`, `soilMix` and `charged` are REQUIRED when `task` is `REPOT`, and FORBIDDEN on every other task (enforced by a cross-field check, not the field table above).
 - Dates are calendar dates `YYYY-MM-DD`, never ISO instants.
 - `null` clears a nullable field; `[]` clears `tags`; a proposal carries 1–10 operations.
 - A clinical record is DAY-SCOPED: one per plant per day. `clinical_record.update` targets TODAY's record and is refused once the day turns. Omit `recordedOn` — the server dates the record.
