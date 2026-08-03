@@ -5,6 +5,15 @@ plant owner and for whoever operates this agent, not a commit dump.
 
 ## Unreleased
 
+### Fixed
+
+- **The generated tool reference now states required-ness for the doctor's own role, not for the shared
+  contract.** The doctor's reference is unchanged by this — it never listed the field the fix is about,
+  because the doctor is tied to one plant and never names it — but the machinery that produces the
+  reference was blind to which agent it was writing for, and its sibling agent's reference was wrong as a
+  result. The generator now feeds that machinery the role's own required-field list, and refuses to build
+  if the capability table names a field that does not exist or marks one both withheld and required.
+
 ### Changed
 
 - **The doctor no longer changes your plant on its own.** Every correction it wants to make — a profile
