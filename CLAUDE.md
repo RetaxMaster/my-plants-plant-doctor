@@ -98,8 +98,12 @@ Run these from the doctor checkout (its cwd); each writes into the session works
   - **The "Tracking window" section is NOT a source of age.** `trackingStartedOn` is the earliest event ever
     recorded for this plant, plus the all-time event counts. It exists to tell you *how much history you are
     not currently seeing*, so you can decide to reload with `--full`. **Time tracked ≠ plant age**: a
-    four-year-old plant registered yesterday has one day of history. Age comes ONLY from `profile.ageMonths`
-    and `plant.acquiredOn`. Never infer age, maturity or "how long they've had it" from tracking data.
+    four-year-old plant registered yesterday has one day of history. **Age comes from `profile.ageMonths`
+    together with `profile.ageReferenceOn`** — the recorded age AND the date that age was true, so the value
+    advances on its own instead of freezing at whatever was typed once. It does NOT come from
+    `plant.acquiredOn`, which is a different fact: when the OWNER got the plant, not how old the plant is.
+    If either half is missing, the effective age is **unknown** — treat it as unknown, never as zero and
+    never as "mature". Never infer age, maturity or "how long they've had it" from tracking data.
   - **You learn about images from TWO separate channels, and they mean different things.**
     1. **The timeline** — the plant's progress photos, which you PULL yourself into `context/photos/` with an
        `index.json` ordering them chronologically. Each one is a progress entry with an `entryId`, an
