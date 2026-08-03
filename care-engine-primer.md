@@ -38,13 +38,29 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
   `substrate` (below), the plant's growth history, and the species guide's `repotting` guidance — never
   invent or guess what the owner's own signs questionnaire would have answered.
 - **`juvenile` `{ isJuvenile, juvenilePeriodMonths, ageMonths }`** — whether the engine currently treats this
-  plant as JUVENILE (still establishing) or adult, and the two figures behind that call: `juvenilePeriodMonths`
-  is the species-cured age threshold, `ageMonths` is the plant's own EFFECTIVE age (derived from
-  `profile.ageMonths` / `plant.acquiredOn`, aged forward to today — the same number `dump-context` reports;
-  never re-derive it from tracking history). A juvenile plant is expected to be potted on more often (see
-  `substrate.chargeDays` below) and its crowding/repot signals read differently than an adult specimen's
-  baseline — weigh them against establishment, not against maturity. Present even on a FROZEN plant, because
-  it describes the plant itself, not its schedule.
+  plant as JUVENILE (still establishing), and the two figures behind that call.
+  - **`ageMonths`** is the plant's own EFFECTIVE age — the owner-entered `profile.ageMonths` aged FORWARD
+    from `profile.ageReferenceOn` (the calendar date on which that figure was true) to today, the same
+    number `dump-context` reports. **It comes from `profile.ageMonths` + `profile.ageReferenceOn` — never
+    from `plant.acquiredOn`**, which is a different fact entirely (when the OWNER got the plant, not how old
+    it is). Never re-derive it from tracking history. **`null` whenever EITHER `profile.ageMonths` or
+    `profile.ageReferenceOn` is unset** — age is UNKNOWN, not zero.
+  - **`juvenilePeriodMonths`** is the species-cured age threshold below which the species counts as
+    juvenile. **`null` when the species has not been curated with a juvenile-period figure** — not every
+    species carries one.
+  - **`isJuvenile`** is `true` only when BOTH figures above are known AND `ageMonths < juvenilePeriodMonths`.
+    **`false` does NOT mean "adult."** It is also exactly what you get when either figure is `null` — the
+    engine reports conservatively rather than asserting a maturity it has no evidence for. Never read
+    `isJuvenile: false` as proof the plant has established; check `ageMonths` and `juvenilePeriodMonths`
+    yourself before concluding anything about maturity — a plant with unknown age and a `false` here is, for
+    all you know, exactly as unestablished as one that is verifiably juvenile.
+  - While juvenile, REPOT is scheduled on the species' own **juvenile repot interval**
+    (`juvenileRepotIntervalMonths` in the species record) when the species has one, falling back to its
+    adult interval otherwise — a SEPARATE, researched figure. **This is unrelated to `substrate.chargeDays`
+    below**, which is the medium's NUTRIENT clock (how long its fertilizer charge lasts), not a repot
+    cadence — do not conflate the two. Weigh a juvenile plant's crowding/repot signals against
+    establishment, not against maturity. Present even on a FROZEN plant, because it describes the plant
+    itself, not its schedule.
 - **`substrate` `{ refreshedOn, soilMix, charged, chargeDays, chargeEndsOn, fertilizeFloorOn,
   structuralLifeEndsOn, repotDriver, repotOverrideBinding }`** — explains WHY the REPOT date and the
   fertilizing floor are what they are, instead of only stating them:
