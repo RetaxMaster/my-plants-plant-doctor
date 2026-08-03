@@ -13,7 +13,13 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
 
 ## The fields in the computed plan
 - **`tasks[]`** — each scheduled task with `nextDueOn` (YYYY-MM-DD), `daysUntilDue`, and `status`
-  (`overdue` / `today` / `upcoming`). "Today" is judged in the plant's place-city timezone.
+  (`overdue` / `today` / `upcoming`). "Today" is judged in the plant's place-city timezone. The `REPOT`
+  entry also carries **`pendingEvaluation`** — `null` when the owner has no open repot check, or
+  `{ id, verdict, reevaluateOn }` when one is unresolved: `verdict: 'REPOT'` means the owner's last
+  inspection found repotting warranted and is waiting on the Done action; `verdict: 'RE-EVALUATE'` means the
+  inspection found it too early and set a `reevaluateOn` date to check again. It is `null` on every other
+  task. This is state you can read, not a question you answer — you never propose or resolve an evaluation
+  yourself.
 - **`viability` `{ level, reasons[] }`** — the semaphore: `good` / `caution` / `poor`. It compares the
   place's effective conditions against the species' **survival** bounds and minimums; `reasons` are
   human-readable English strings (e.g. "seasonal low X °C is below the Y °C survival minimum", "light is
@@ -21,9 +27,52 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
   species*, separately from scheduling.
 - **`soilDrynessBeforeWatering`** — the species' target dryness before watering (`keep-moist` → `top-inch-dry`
   → `half-dry` → `mostly-dry` → `fully-dry`). It shapes the watering rhythm.
-- **`crowding` `{ index, usedByEngine, repotSigns }`** — a habit-normalized fullness estimate (`index`, or
-  `null` when not computable), whether the engine currently reads it (`usedByEngine`), and the species'
-  repot-signs checklist (`repotSigns`).
+- **`crowding` `{ index, usedByEngine }`** — a habit-normalized pot-fullness estimate: `index` (or `null`
+  when it is not computable from the plant's own measurements) and whether the engine is CURRENTLY reading
+  it (`usedByEngine` — a fresh-enough height measurement carries real authority; a stale one no longer does,
+  even though `index` still holds a number). **This block no longer carries a repot-signs checklist.** The
+  species' observable repotting signs (roots at the drainage holes, water running straight through, a
+  circling root mass, …) live behind a separate, OWNER-FACING questionnaire the owner answers directly in
+  the app (`GET /plants/:id/repot-signs`) — your token is refused by that route, and the owner's answers are
+  not exposed to you as data at all. When repot timing matters to your diagnosis, reason from `crowding`,
+  `substrate` (below), the plant's growth history, and the species guide's `repotting` guidance — never
+  invent or guess what the owner's own signs questionnaire would have answered.
+- **`juvenile` `{ isJuvenile, juvenilePeriodMonths, ageMonths }`** — whether the engine currently treats this
+  plant as JUVENILE (still establishing) or adult, and the two figures behind that call: `juvenilePeriodMonths`
+  is the species-cured age threshold, `ageMonths` is the plant's own EFFECTIVE age (derived from
+  `profile.ageMonths` / `plant.acquiredOn`, aged forward to today — the same number `dump-context` reports;
+  never re-derive it from tracking history). A juvenile plant is expected to be potted on more often (see
+  `substrate.chargeDays` below) and its crowding/repot signals read differently than an adult specimen's
+  baseline — weigh them against establishment, not against maturity. Present even on a FROZEN plant, because
+  it describes the plant itself, not its schedule.
+- **`substrate` `{ refreshedOn, soilMix, charged, chargeDays, chargeEndsOn, fertilizeFloorOn,
+  structuralLifeEndsOn, repotDriver, repotOverrideBinding }`** — explains WHY the REPOT date and the
+  fertilizing floor are what they are, instead of only stating them:
+  - `refreshedOn` — the last calendar date the medium was renewed (a repot, or a standalone
+    `substrate.refresh`), or `null` if never recorded.
+  - `soilMix` — the declared potting mix (a profile field), or `null` if unset.
+  - `charged` — whether the CURRENT medium is believed to still hold nutrient charge from its last refresh;
+    `null` when unknown. With genuinely no evidence either way, the engine's doubt default is to ASSUME
+    charge remains and WITHHOLD the next feeding — a delayed feed self-corrects once the charge window
+    expires, an early one does not. So `null`/unknown here means "don't recommend fertilizing yet," never a
+    gap you should fill in with a guess.
+  - `chargeDays` — always a resolved number, never null: how many days of charge the engine currently
+    attributes to this pot. A young, never-repotted plant on the nursery/propagation floor resolves to `0`
+    (a genuine, evidence-based zero); with no mix, no override and no such evidence, it resolves to the
+    engine's unknown-mix constant (currently 45 days) — assuming more charge, never less.
+  - `chargeEndsOn` — `refreshedOn` plus `chargeDays`, or `null` when `refreshedOn` is null.
+  - `fertilizeFloorOn` — the earliest date the engine will schedule the next feeding, or `null` when no
+    floor is currently in effect.
+  - `structuralLifeEndsOn` — the date the mix's PHYSICAL structure (drainage, aeration) is expected to
+    degrade, independent of nutrient charge — a second, separate reason a repot can become due.
+  - `repotDriver` — `'CROWDING' | 'SUBSTRATE' | null`: which factor the engine's OWN current REPOT-date
+    estimate is anchored to, read straight off the last computed plan (never re-derived here). `null` means
+    no driver was computed for this plant right now — a frozen plant has no REPOT task at all, and an
+    ACTIVE plant's row can predate this field.
+  - `repotOverrideBinding` — a plain boolean (never null), true only when the owner's own postponement (a
+    frequency/task override) happens to land on the exact date currently shown for REPOT. It is a
+    coincidence-of-dates fact, never a claim about WHY the date is what it is, and it is independent of
+    `repotDriver` — both can be true at the same time, and neither one "wins" over the other.
 
 ## Cadence & the frequency override (the doctor's one lever)
 Each frequency-bearing task (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
