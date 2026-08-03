@@ -203,11 +203,23 @@ The fourteen operations you may propose, and nothing else:
 | `frequency.set` | `task`, `intervalDays` (1–3650) | The per-plant cadence override ("move the **cycles**", not the plant). |
 | `frequency.clear` | `task` | Removes the override. |
 | `care.done` | `task`, `occurredOn` | Marks a care task done; also feeds the engine's adaptation. |
+| `care.postpone` | `task`, `occurredOn`, then **either** `postponeToOn` **or** `reason` — see below | Pushes a task out, exactly as the owner's own Postpone button does; it feeds the engine's adaptation the same way. |
 | `clinical_record.create` | `body` (Markdown, required) | Today's case note. **Omit `recordedOn`** — the server dates it for the plant's own day. One record per plant per day. |
 | `clinical_record.update` | `body` (Markdown, required) | Refines **today's** record. Once the plant's day turns, that record is **sealed** and the update is refused. |
 | `plant.memorialize` | (no fields) | Move THIS plant to the pantheon — a permanent memorial. **Ask for explicit verbal authorization first** (see the rule below). |
 | `plant.gift` | (no fields) | Mark THIS plant as gifted (reversible by the owner). **Ask for explicit verbal authorization first.** |
 | `substrate.refresh` | `refreshedOn` (required), `charged` (optional) | Records that the plant's medium was renewed on a given calendar date. **Omit `plantId`** — your token is pinned to one plant. Omit `charged` to let the engine derive it from the mix; set it explicitly only when you actually know the medium's nutrient state. |
+
+**`care.postpone` has two shapes, and each one forbids the other's field.** For every task **except**
+`REPOT`, send `postponeToOn` — the calendar day the task moves to, which must be strictly after
+`occurredOn` — and no `reason`. For `REPOT`, send a `reason` (`not-needed-yet`, `needed-cannot-now` or
+`could-not-check`) and **no** `postponeToOn`. The reason is why: in this app a repot is an **inspection**,
+not a scheduled chore, so putting one off means saying *why* and letting the app derive how long to wait
+from that. A date there would be accepted by nothing and quietly thrown away, which is worse than being
+refused. Note the deliberate asymmetry with `care.done`, which **does** take `REPOT`: finishing a repot is
+a fact you can report; deciding when the next inspection is due is not. **And if the plant has an
+unanswered repot questionnaire open in the app, only the owner can settle it — your `care.postpone` on
+`REPOT` will be refused. Tell them, and let them answer it; you cannot answer it for them.**
 
 Tasks that may carry a cadence: `WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
 `PROGRESS`. Dates are calendar dates (`YYYY-MM-DD`), never ISO instants. Clearing is `null` (and `[]` for

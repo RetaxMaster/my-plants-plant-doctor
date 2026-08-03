@@ -5,6 +5,15 @@ plant owner and for whoever operates this agent, not a commit dump.
 
 ## Unreleased
 
+### Added
+
+- **The doctor can now propose postponing a care task**, not only marking one done. It uses the owner's own
+  Postpone path, so a postponement it proposes teaches the schedule exactly as the owner's would. A repot is
+  the one task postponed by a reason rather than a date — a repot is an inspection here, so the app derives
+  the wait from the reason — and if the plant has an unanswered repot checklist open, only the owner can
+  settle it; the doctor's proposal is refused and it must say so. Both the playbook and the tool reference
+  spell this out, including why the rule differs from marking a repot done.
+
 ### Fixed
 
 - **The generated tool reference now states required-ness for the doctor's own role, not for the shared

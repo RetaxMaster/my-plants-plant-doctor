@@ -50,6 +50,9 @@ const example: Record<string, unknown> = {
   'frequency.set': { type: 'frequency.set', task: 'WATER', intervalDays: 9 },
   'frequency.clear': { type: 'frequency.clear', task: 'WATER' },
   'care.done': { type: 'care.done', task: 'WATER', occurredOn: '2026-07-16' },
+  // The DATE branch is the one an agent reaches for almost always, so it is the one shown. The REPOT
+  // branch is different in kind (a reason, never a date) and is spelled out in the invariants below.
+  'care.postpone': { type: 'care.postpone', task: 'WATER', occurredOn: '2026-07-16', postponeToOn: '2026-07-23' },
   'clinical_record.create': { type: 'clinical_record.create', body: '# Diagnosis\n\nEarly root rot; repotted into a drier mix.\n\n## Expect\n\nNo new fronds for ~3 weeks.' },
   'clinical_record.update': { type: 'clinical_record.update', body: '# Diagnosis (revised)\n\nAlso showing spider-mite stippling on the undersides.' },
   // No `plantId` in the doctor's example: AGENT_CAPABILITIES withholds it for every plant-scoped op (the
@@ -77,6 +80,9 @@ const invariants: InvariantMap = {
   external: [
     'One operation per target — two ops touching the same field, entry, or task are rejected.',
     '`care.done`: `potSizeCm`, `soilMix` and `charged` are REQUIRED when `task` is `REPOT`, and FORBIDDEN on every other task (enforced by a cross-field check, not the field table above).',
+    '`care.postpone` has TWO shapes, and each forbids the other\'s field: every task EXCEPT `REPOT` needs `postponeToOn` (a date strictly after `occurredOn`) and no `reason`; `REPOT` needs a `reason` (`not-needed-yet` | `needed-cannot-now` | `could-not-check`) and NO `postponeToOn`.',
+    'Why the asymmetry: a repot is an INSPECTION here, not a scheduled chore, so putting one off means saying WHY and the app derives the wait itself — a date would be silently thrown away. (`care.done` DOES take `REPOT`: finishing a repot is a fact you can report.)',
+    'If the plant has an unanswered repot questionnaire open in the app, ONLY the owner can settle it: your `care.postpone` on `REPOT` will be refused. Say so and let them answer it — you cannot answer it for them.',
     'Dates are calendar dates `YYYY-MM-DD`, never ISO instants.',
     '`null` clears a nullable field; `[]` clears `tags`; a proposal carries 1–10 operations.',
     'A clinical record is DAY-SCOPED: one per plant per day. `clinical_record.update` targets TODAY\'s record and is refused once the day turns. Omit `recordedOn` — the server dates the record.',
