@@ -39,6 +39,10 @@ plant owner and for whoever operates this agent, not a commit dump.
   authoritative. During the one-time re-curation, species with no saved brief yet will fall back to the guide;
   once the re-curation completes, every species will have its research brief and the fallback will not be
   needed.
+- **Completing a REPOT now requires three additional fields.** `care.done` with `task: 'REPOT'` now also
+  requires `potSizeCm` (the new pot's rim diameter), `soilMix`, and `charged` (whether the medium is
+  fresh) — every other `care.done` still takes only `task` and `occurredOn`, and rejects the three REPOT
+  fields outright. `AGENT-TOOLS.md` documents the conditional requirement.
 - **The doctor's tool reference now documents what each measurement field means and that a height in prose is
   invisible to the care engine.** The reference (`AGENT-TOOLS.md`) is generated from the species-schema's
   capability map and operation definitions, kept in sync by a build check that fails if it drifts. The
