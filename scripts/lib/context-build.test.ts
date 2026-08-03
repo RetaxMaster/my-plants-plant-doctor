@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildContextMarkdown, buildTrackingSummary, toIsoDate, type PlantContext } from './context-build.js';
-import type { SpeciesContext } from './species-context.js';
+import type { SpeciesContext } from '@retaxmaster/my-plants-species-schema/agent-kit/species-context';
 
 // Shared across every agent-writable free-text field that ends up in this document (a clinical record's
 // `body`, a progress entry's `observations`, the plant's `nickname`) — same adversarial shape, same
@@ -157,7 +157,8 @@ describe('buildContextMarkdown', () => {
 
 // The species knowledge section (spec §3.4): the RESEARCH BRIEF is authoritative when present; the
 // published blogpost is a TRANSITIONAL fallback while a species has no saved brief yet — never both at
-// once. See buildSpeciesContext() in species-context.ts for why they are mutually exclusive.
+// once. See buildSpeciesContext() in @retaxmaster/my-plants-species-schema/agent-kit/species-context for why
+// they are mutually exclusive.
 describe('species knowledge section — the brief is the primary source, the guide is transitional', () => {
   it('renders the brief, labeled as the authoritative source, when one exists', () => {
     const md = buildContextMarkdown({

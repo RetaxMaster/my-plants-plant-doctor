@@ -3,8 +3,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { toSpeciesSlug } from '@retaxmaster/my-plants-species-schema';
 import { connectToDb } from '@retaxmaster/my-plants-species-schema/agent-kit/db';
+import {
+  buildSpeciesContext, type SpeciesContextRow,
+} from '@retaxmaster/my-plants-species-schema/agent-kit/species-context';
 import { loadDoctorContext, sessionWorkspace } from './lib/context.js';
-import { buildSpeciesContext, type SpeciesContextRow } from './lib/species-context.js';
 import {
   loadCareEvents, loadClinicalRecords, loadPlantBundle, loadProgressEntries, loadProgressPhotos, loadSpecies,
   loadTrackingSummary,

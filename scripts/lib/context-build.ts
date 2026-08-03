@@ -37,7 +37,7 @@ export interface PlantContext {
     frozenPlaceLabel: string | null; frozenCityLabel: string | null;
     profile: Record<string, unknown>; place: Record<string, unknown>; city: Record<string, unknown>;
   };
-  species: import('./species-context.js').SpeciesContext | null;
+  species: import('@retaxmaster/my-plants-species-schema/agent-kit/species-context').SpeciesContext | null;
   tracking: TrackingSummary;
   timeline: TimelineItem[];
   /** The last `window.months` of case notes, oldest → newest. Read BEFORE forming your own view. */
@@ -160,7 +160,8 @@ export function buildContextMarkdown(ctx: PlantContext): string {
   lines.push(...frozenLifecycleNotice(p));
   // The species knowledge source (spec §3.4): the RESEARCH BRIEF is authoritative when present; the
   // published blogpost body is a TRANSITIONAL fallback while a species has no saved brief yet. Never both —
-  // see buildSpeciesContext() in species-context.ts for why they are mutually exclusive.
+  // see buildSpeciesContext() in @retaxmaster/my-plants-species-schema/agent-kit/species-context for why
+  // they are mutually exclusive.
   if (ctx.species) {
     lines.push('', '## Species knowledge', '');
     if (ctx.species.researchBrief !== null) {
