@@ -46,6 +46,29 @@ describe("CLAUDE.md's operations table matches the shared proposal-operations un
     expect(extra, `CLAUDE.md documents an operation the doctor may not propose: ${extra.join(', ') || '(none)'}`).toEqual([]);
   });
 
+  // The prose sentence that INTRODUCES the table names a count in words ("The fifteen operations you may
+  // propose, and nothing else"). The set-comparison above cannot see it: it reads table ROWS, so the table
+  // can gain an operation while the sentence keeps the old number and every gate stays green. That is
+  // exactly what happened when `care.postpone` landed — the table went to 15 rows while the sentence still
+  // said "fourteen", and no test read a word. An agent reading "fourteen" and counting fifteen has no way
+  // to tell which one the API believes, which is the same doc-vs-reality confusion the capability map
+  // exists to prevent, arriving through prose instead of a field.
+  it('the prose count that introduces the table matches the number of permitted operations', () => {
+    const guide = readFileSync(CLAUDE_MD_PATH, 'utf8');
+    const WORDS = [
+      'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+      'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
+      'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five',
+    ];
+    const expected = permittedTypesFor('doctor').length;
+    const match = guide.match(/The ([a-z-]+) operations you may propose/i);
+    expect(match, 'the sentence introducing the operations table was not found — did its wording change?').not.toBeNull();
+    expect(
+      match![1].toLowerCase(),
+      `the guide says "${match![1]}" but the doctor may propose ${expected} operations`,
+    ).toBe(WORDS[expected]);
+  });
+
   it('the extraction itself is sound: it found more than zero rows', () => {
     // A guard against the parser silently matching nothing (e.g. after a table reformat) and the test
     // above passing vacuously on two empty sets.
