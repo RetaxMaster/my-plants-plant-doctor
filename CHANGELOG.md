@@ -70,8 +70,8 @@ plant owner and for whoever operates this agent, not a commit dump.
   engine — it is only for the record.
 - **The care-model primer now explains the repot date's three honest classes.** A repot date is driven by
   one of three sources: the structural deadline of the substrate itself, real evidence from this plant's own
-  measurements (height, pot size, drainage), or the species' generic cadence when none of those signals
-  carried meaningful weight. The `repot-driver` field records which one won, and when the driver is the
+  measurements (height, pot size, and the watering-feedback residual), or the species' generic cadence when
+  none of those signals carried meaningful weight. The `repot-driver` field records which one won, and when the driver is the
   species' default, the care payload also reports what is missing and whether you can do anything about it
   (an age you haven't recorded, a height too stale to count, or a species with no crowding reference). The
   old "crowding" label is retired: it was an else-branch that claimed a signal the engine had not computed,

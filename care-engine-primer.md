@@ -126,6 +126,31 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
   was moved onto a watering day, because fertilizer is applied dissolved in water). **Both can be true at
   once.** A postponed fertilize date that reads LATER than the owner chose is **not** a defect to report —
   it is the engine enforcing a physical floor and a fertigation rule, not a bug in the owner's own request.
+- **`measurement`** — another TOP-LEVEL sibling of `substrate` and `fertilize`, folding in whatever the owner
+  has actually MEASURED with a soil instrument (moisture probe / capacitive scale), as opposed to everything
+  above, which is inferred from the profile and the schedule alone. `null` on a FROZEN plant — there is no
+  live schedule left to compare a measured rate against.
+  - **`dryingRate`** — `{ measuredDaysToTarget, confidence, readingsUsed, spanDays }` when the engine could
+    fit a rate from the owner's own readings, or `null` when it could not. `measuredDaysToTarget` is how many
+    days THIS pot takes to go from freshly watered to the species' target dryness, fitted from the owner's
+    own reading history — a measured fact about this specific plant, not a species average.
+  - **`reason`** — why there is no `dryingRate`. `null` when `dryingRate` is present; otherwise one of
+    `'TOO_FEW_READINGS'`, `'SPAN_TOO_SHORT'`, `'FLAT_SERIES'`, or `'NOT_DRYING'` — a closed set, never a
+    free-text explanation.
+  - **`tooSlowDrying`** — a boolean, and its semantics are exactly where you are most likely to over-read it.
+    **`false` means "no finding," never "the pot dries fine."** It is also `false` when the baseline could
+    not be evaluated at all (e.g. no `dryingRate` yet). Only `true` carries information here — read `false`
+    as "nothing to report," not as reassurance. When it IS `true`, it is a **substrate/pot** finding
+    (oversized pot, poor aeration, a degraded substrate) that points at the REPOT flow — **never** at the
+    watering cadence. Do not propose `frequency.set` on `WATER` from this field.
+  - **`flatSeries`** — a boolean: the owner's reading series is not moving. This is a finding about the
+    **INSTRUMENT** (salts on the probe, poor contact, an inconsistent insertion depth) — **never** about the
+    soil. The right response is to suggest the owner check how the reading is being taken (contact, depth,
+    consistency), never to conclude "this pot is slow" from it.
+  - **`suggestMeasuring`** — a boolean: whether taking a reading right now would actually change the answer
+    (the owner has an instrument selected, there is no usable `dryingRate` yet, and the engine's own
+    profile-only confidence is still low). `true` only where a measurement would be genuinely informative,
+    never as a blanket nudge to measure.
 
 ## Cadence & the frequency override (the doctor's one lever)
 Each frequency-bearing task (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
