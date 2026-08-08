@@ -81,10 +81,35 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     floor is currently in effect.
   - `structuralLifeEndsOn` — the date the mix's PHYSICAL structure (drainage, aeration) is expected to
     degrade, independent of nutrient charge — a second, separate reason a repot can become due.
-  - `repotDriver` — `'CROWDING' | 'SUBSTRATE' | null`: which factor the engine's OWN current REPOT-date
-    estimate is anchored to, read straight off the last computed plan (never re-derived here). `null` means
-    no driver was computed for this plant right now — a frozen plant has no REPOT task at all, and an
-    ACTIVE plant's row can predate this field.
+  - `repotDriver` — `'SUBSTRATE' | 'EVIDENCE' | 'SPECIES_DEFAULT' | null`: which **class of reasoning** the
+    engine's OWN current REPOT-date estimate rests on, read straight off the last computed plan (never
+    re-derived here). It names a class, not an estimator, because the optional channel is a **blend** of up
+    to three weighted estimators — no single name could be honest about it.
+    - `'SUBSTRATE'` — the medium's structural-life deadline was the earlier date, so it set the REPOT date.
+    - `'EVIDENCE'` — at least one growth/crowding estimator carried meaningful weight, so the date reflects
+      something measured about **this** plant.
+    - `'SPECIES_DEFAULT'` — no estimator carried meaningful weight, so the date is the species' generic
+      cadence and **nothing about this plant informed it**. The care payload also reports WHY, computed at
+      read time: `NOT_APPLICABLE` (this growth habit has no crowding reference at all — permanent, nothing
+      to fix), `MISSING` (a height, the pot diameter or the growth habit is absent; the missing fields are
+      named — **actionable**), or `STALE` (a height exists but is too old to carry weight — **actionable**).
+      On `MISSING` or `STALE`, the single most useful thing you can do for this plant is get a fresh height
+      recorded in `sizeCm` on a progress entry.
+    - `null` — no driver was computed for this plant right now. A frozen plant has no REPOT task at all; an
+      ACTIVE plant's row can also predate the current vocabulary. `null` means **unknown**, never "no
+      evidence".
+
+    **`'CROWDING'` no longer exists — if you remember it, forget it.** It used to be the else-branch of a
+    two-way choice, so it meant only "not substrate": it never asserted that a crowding index had been
+    computed, and it was published for plants with no crowding signal at all (no height recorded, a stale
+    height, no pot diameter, a trailing habit, or no substrate refresh date). Rows carrying it were migrated
+    to `null` rather than guessed at — the engine does not publish a guess about its own past.
+  - `fertilize` — `{ overrideOn, overrideMovedBy }`: which rule, if any, moved the owner's OWN FERTILIZE
+    date. `overrideMovedBy` names the CAUSES, as a list: `'FLOOR'` (the substrate still carries food, so the
+    owner's postpone was held back to the safe floor) and/or `'SNAP'` (it was moved onto a watering day,
+    because fertilizer is applied dissolved in water). **Both can be true at once.** A postponed fertilize
+    date that reads LATER than the owner chose is **not** a defect to report — it is the engine enforcing a
+    physical floor and a fertigation rule, not a bug in the owner's own request.
   - `repotOverrideBinding` — a plain boolean (never null), true only when a task override happens to land
     on the exact date currently shown for REPOT. It is a coincidence-of-dates fact, never a claim about WHY
     the date is what it is, and it is independent of `repotDriver` — both can be true at the same time, and
