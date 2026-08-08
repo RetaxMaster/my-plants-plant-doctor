@@ -127,7 +127,8 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
   once.** A postponed fertilize date that reads LATER than the owner chose is **not** a defect to report —
   it is the engine enforcing a physical floor and a fertigation rule, not a bug in the owner's own request.
 - **`measurement`** — another TOP-LEVEL sibling of `substrate` and `fertilize`, folding in whatever the owner
-  has actually MEASURED with a soil instrument (moisture probe / capacitive scale), as opposed to everything
+  has actually MEASURED with a soil instrument (a galvanic moisture probe or a kitchen scale — those two and
+  no others; a capacitive meter and a tensiometer are reserved rows that are NOT built), as opposed to everything
   above, which is inferred from the profile and the schedule alone. `null` on a FROZEN plant — there is no
   live schedule left to compare a measured rate against.
   - **`dryingRate`** — `{ measuredDaysToTarget, confidence, readingsUsed, spanDays }` when the engine could
