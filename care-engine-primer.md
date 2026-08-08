@@ -62,8 +62,8 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     establishment, not against maturity. Present even on a FROZEN plant, because it describes the plant
     itself, not its schedule.
 - **`substrate` `{ refreshedOn, soilMix, charged, chargeDays, chargeEndsOn, fertilizeFloorOn,
-  structuralLifeEndsOn, repotDriver, repotOverrideBinding, repotOverrideOrigin }`** — explains WHY the REPOT date and the
-  fertilizing floor are what they are, instead of only stating them:
+  structuralLifeEndsOn, repotDriver, repotDriverReason, repotOverrideBinding, repotOverrideOrigin }`** —
+  explains WHY the REPOT date and the fertilizing floor are what they are, instead of only stating them:
   - `refreshedOn` — the last calendar date the medium was renewed (a repot, or a standalone
     `substrate.refresh`), or `null` if never recorded.
   - `soilMix` — the declared potting mix (a profile field), or `null` if unset.
@@ -89,12 +89,16 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     - `'EVIDENCE'` — at least one growth/crowding estimator carried meaningful weight, so the date reflects
       something measured about **this** plant.
     - `'SPECIES_DEFAULT'` — no estimator carried meaningful weight, so the date is the species' generic
-      cadence and **nothing about this plant informed it**. The care payload also reports WHY, computed at
-      read time: `NOT_APPLICABLE` (this growth habit has no crowding reference at all — permanent, nothing
-      to fix), `MISSING` (a height, the pot diameter or the growth habit is absent; the missing fields are
-      named — **actionable**), or `STALE` (a height exists but is too old to carry weight — **actionable**).
-      On `MISSING` or `STALE`, the single most useful thing you can do for this plant is get a fresh height
-      recorded in `sizeCm` on a progress entry.
+      cadence and **nothing about this plant informed it**. The care payload also reports WHY in
+      `substrate.repotDriverReason` (`{ kind, missing }`, `null` for every `repotDriver` value other than
+      `'SPECIES_DEFAULT'`), computed at read time: `kind` is `NOT_APPLICABLE` (this growth habit has no
+      crowding reference at all — permanent, nothing to fix), `MISSING` (a height, the pot diameter or the
+      growth habit is absent; `missing` is an array naming which of `heightCm` / `potSizeCm` / `growthHabit`
+      are absent — **actionable**), or `STALE` (a height exists but is too old to carry weight —
+      **actionable**). Read the reported `missing` list and act on the field(s) it actually names: getting a
+      fresh height recorded in `sizeCm` on a progress entry is the single most useful thing you can do on
+      `STALE`, and on `MISSING` specifically when `heightCm` is among the `missing` fields — a `MISSING`
+      driven by `potSizeCm` or `growthHabit` alone calls for that profile field instead, not a height.
     - `null` — no driver was computed for this plant right now. A frozen plant has no REPOT task at all; an
       ACTIVE plant's row can also predate the current vocabulary. `null` means **unknown**, never "no
       evidence".
@@ -104,12 +108,6 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     computed, and it was published for plants with no crowding signal at all (no height recorded, a stale
     height, no pot diameter, a trailing habit, or no substrate refresh date). Rows carrying it were migrated
     to `null` rather than guessed at — the engine does not publish a guess about its own past.
-  - `fertilize` — `{ overrideOn, overrideMovedBy }`: which rule, if any, moved the owner's OWN FERTILIZE
-    date. `overrideMovedBy` names the CAUSES, as a list: `'FLOOR'` (the substrate still carries food, so the
-    owner's postpone was held back to the safe floor) and/or `'SNAP'` (it was moved onto a watering day,
-    because fertilizer is applied dissolved in water). **Both can be true at once.** A postponed fertilize
-    date that reads LATER than the owner chose is **not** a defect to report — it is the engine enforcing a
-    physical floor and a fertigation rule, not a bug in the owner's own request.
   - `repotOverrideBinding` — a plain boolean (never null), true only when a task override happens to land
     on the exact date currently shown for REPOT. It is a coincidence-of-dates fact, never a claim about WHY
     the date is what it is, and it is independent of `repotDriver` — both can be true at the same time, and
@@ -121,6 +119,13 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     `repotOverrideBinding` is false: with nothing binding there is no author to name. **Never tell the
     owner they postponed something on the strength of `repotOverrideBinding` alone** — that exact reading
     was a user-visible defect in the app (QA round 5) before this field existed.
+- **`fertilize` `{ overrideOn, overrideMovedBy }`** — which rule, if any, moved the owner's OWN FERTILIZE
+  date. A TOP-LEVEL sibling of `substrate`, not one of its sub-fields — present on a FROZEN plant too, as
+  `{ overrideOn: null, overrideMovedBy: [] }`. `overrideMovedBy` names the CAUSES, as a list: `'FLOOR'` (the
+  substrate still carries food, so the owner's postpone was held back to the safe floor) and/or `'SNAP'` (it
+  was moved onto a watering day, because fertilizer is applied dissolved in water). **Both can be true at
+  once.** A postponed fertilize date that reads LATER than the owner chose is **not** a defect to report —
+  it is the engine enforcing a physical floor and a fertigation rule, not a bug in the owner's own request.
 
 ## Cadence & the frequency override (the doctor's one lever)
 Each frequency-bearing task (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
