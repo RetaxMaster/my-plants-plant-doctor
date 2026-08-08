@@ -88,8 +88,14 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     - `'SUBSTRATE'` — the medium's structural-life deadline was the earlier date, so it set the REPOT date.
     - `'EVIDENCE'` — at least one growth/crowding estimator carried meaningful weight, so the date reflects
       something measured about **this** plant.
-    - `'SPECIES_DEFAULT'` — no estimator carried meaningful weight, so the date is the species' generic
-      cadence and **nothing about this plant informed it**. The care payload also reports WHY in
+    - `'SPECIES_DEFAULT'` — no estimator carried meaningful weight, so **no MEASUREMENT of this plant
+      informed the date**; it is the species' generic cadence. ⚠️ Be precise about this when you talk to
+      the owner: it does **not** mean nothing about the plant is in the number. A repot adjustment this
+      plant learned earlier — from the owner's own justified "not needed yet" postponements — still
+      multiplies that cadence, and it survives the estimators going to zero weight (a height that has gone
+      stale, for instance). So say "the app is falling back to the species' typical interval because it has
+      no usable measurement of this plant", never "nothing about this plant informed it". The care payload
+      also reports WHY in
       `substrate.repotDriverReason` (`{ kind, missing }`, `null` for every `repotDriver` value other than
       `'SPECIES_DEFAULT'`), computed at read time: `kind` is `NOT_APPLICABLE` (this growth habit has no
       crowding reference at all — permanent, nothing to fix), `MISSING` (a height, the pot diameter or the
