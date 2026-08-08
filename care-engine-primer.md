@@ -62,7 +62,7 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     establishment, not against maturity. Present even on a FROZEN plant, because it describes the plant
     itself, not its schedule.
 - **`substrate` `{ refreshedOn, soilMix, charged, chargeDays, chargeEndsOn, fertilizeFloorOn,
-  structuralLifeEndsOn, repotDriver, repotOverrideBinding }`** — explains WHY the REPOT date and the
+  structuralLifeEndsOn, repotDriver, repotOverrideBinding, repotOverrideOrigin }`** — explains WHY the REPOT date and the
   fertilizing floor are what they are, instead of only stating them:
   - `refreshedOn` — the last calendar date the medium was renewed (a repot, or a standalone
     `substrate.refresh`), or `null` if never recorded.
@@ -85,10 +85,17 @@ spot (its "place"), and the local climate. It advises; it never acts. The doctor
     estimate is anchored to, read straight off the last computed plan (never re-derived here). `null` means
     no driver was computed for this plant right now — a frozen plant has no REPOT task at all, and an
     ACTIVE plant's row can predate this field.
-  - `repotOverrideBinding` — a plain boolean (never null), true only when the owner's own postponement (a
-    frequency/task override) happens to land on the exact date currently shown for REPOT. It is a
-    coincidence-of-dates fact, never a claim about WHY the date is what it is, and it is independent of
-    `repotDriver` — both can be true at the same time, and neither one "wins" over the other.
+  - `repotOverrideBinding` — a plain boolean (never null), true only when a task override happens to land
+    on the exact date currently shown for REPOT. It is a coincidence-of-dates fact, never a claim about WHY
+    the date is what it is, and it is independent of `repotDriver` — both can be true at the same time, and
+    neither one "wins" over the other.
+  - `repotOverrideOrigin` — `'OWNER' | 'EVALUATION' | null`: WHO moved the date, when something did. A
+    REPOT override has two possible authors and they mean very different things — `'OWNER'` is the owner
+    pressing Postpone (a decision they made), `'EVALUATION'` is the repot questionnaire coming back "not
+    yet", which writes no care event and involves no owner decision at all. `null` exactly when
+    `repotOverrideBinding` is false: with nothing binding there is no author to name. **Never tell the
+    owner they postponed something on the strength of `repotOverrideBinding` alone** — that exact reading
+    was a user-visible defect in the app (QA round 5) before this field existed.
 
 ## Cadence & the frequency override (the doctor's one lever)
 Each frequency-bearing task (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST` — never
