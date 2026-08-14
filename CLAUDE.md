@@ -134,8 +134,21 @@ Run these from the doctor checkout (its cwd); each writes into the session works
     wins, and you say so plainly. A doctor that defers to a three-month-old conclusion against current
     evidence is worse than one with no memory at all.
 - `npm run care-plan` — the **computed** care plan (`GET /plants/:id/care`): due tasks, the viability
-  semaphore + reasons, `soilDrynessBeforeWatering`, crowding → `context/care-plan.json`. This is what the
-  system is *actually* doing now.
+  semaphore + reasons, `soilDrynessBeforeWatering`, crowding, and the **per-task history** →
+  `context/care-plan.json`. This is what the system is *actually* doing now.
+  - **`taskHistory` is where you read "was this done today?" and "when was it last done?" — for ALL SIX
+    tasks** (`WATER`, `FERTILIZE`, `REPOT`, `ROTATE`, `CLEAN_LEAVES`, `MIST`), each one always present.
+    Each carries `lastDoneOn` — the calendar day that task was last completed, `null` if it never was — and
+    `doneToday`, whether it was completed on **this plant's own local day**.
+  - **It is UNWINDOWED and UNPAGINATED, and that is its entire value.** The event history in
+    `context/plant-context.json` is cut to a window (3 months by default, `--months N` / `--full` to widen
+    it), so a completion older than the window is simply absent from it and you cannot tell "it never
+    happened" from "I did not load far enough back". `taskHistory` always answers, whatever you loaded.
+  - **Read it from `context/care-plan.json`, and infer it from nothing else.** Not from the event timeline,
+    for the reason above; and not from a task's `nextDueOn`, which describes the **future** and answers a
+    different question entirely.
+  - **It is information, never a permission.** It does not tell you what the API will accept — it tells you
+    what has already happened, so you do not propose an action the plant has already received today.
 - `care-engine-primer.md` (repo root) — the **default** care-model context: what the plan's fields mean.
   The full theory is `reference/care-engine.md`, loaded **on demand only**.
 
