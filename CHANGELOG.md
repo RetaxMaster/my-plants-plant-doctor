@@ -124,6 +124,12 @@ plant owner and for whoever operates this agent, not a commit dump.
 - **The doctor's context now tolerates a plant with no health rating on its most recent entry** — the case
   where a plant was just registered as a memorial or a gift with photos still being added. It reads this as
   simply "not yet rated" rather than misreading it as anything else.
+- **The doctor now always knows when each care task was last done and whether it was done today.** This
+  information is read directly from the care plan it already loads (`npm run care-plan` →
+  `context/care-plan.json`), so it is guaranteed — unlike the plant's event history, which is cut to a time
+  window, this answer never depends on how far back the doctor happened to load the history. Its playbook now
+  states this explicitly, and the tool persists the care plan verbatim, so anything the app publishes on that
+  endpoint reaches the doctor without needing a code change here.
 
 ### Fixed
 
