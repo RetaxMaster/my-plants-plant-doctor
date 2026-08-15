@@ -148,7 +148,11 @@ Run these from the doctor checkout (its cwd); each writes into the session works
     for the reason above; and not from a task's `nextDueOn`, which describes the **future** and answers a
     different question entirely.
   - **It is information, never a permission.** It does not tell you what the API will accept — it tells you
-    what has already happened, so you do not propose an action the plant has already received today.
+    what has already happened, on the day it happened. **The one-record-per-day rule is DAY-SCOPED, not
+    TODAY-scoped:** `care.done` accepts an arbitrary `occurredOn`, and a second submission naming a day
+    that already has a record for that task returns `already-recorded-on-day` for THAT day — whatever day
+    that is, not only today. Read `taskHistory` before you propose `care.done` so you never re-propose a
+    duplicate for a day the plant already received, today or any other day.
 - `care-engine-primer.md` (repo root) — the **default** care-model context: what the plan's fields mean.
   The full theory is `reference/care-engine.md`, loaded **on demand only**.
 
@@ -215,13 +219,30 @@ The fifteen operations you may propose, and nothing else:
 | `progress.delete` | `entryId` | **Destructive and irreversible** — see below. |
 | `frequency.set` | `task`, `intervalDays` (1–3650) | The per-plant cadence override ("move the **cycles**", not the plant). |
 | `frequency.clear` | `task` | Removes the override. |
-| `care.done` | `task`, `occurredOn` | Marks a care task done; also feeds the engine's adaptation. |
+| `care.done` | `task`, `occurredOn` | Marks a care task done; also feeds the engine's adaptation. A REPOT completion requires three more fields — see below. |
 | `care.postpone` | `task`, `occurredOn`, then **either** `postponeToOn` **or** `reason` — see below | Pushes a task out, exactly as the owner's own Postpone button does; it feeds the engine's adaptation the same way. |
 | `clinical_record.create` | `body` (Markdown, required) | Today's case note. **Omit `recordedOn`** — the server dates it for the plant's own day. One record per plant per day. |
 | `clinical_record.update` | `body` (Markdown, required) | Refines **today's** record. Once the plant's day turns, that record is **sealed** and the update is refused. |
 | `plant.memorialize` | (no fields) | Move THIS plant to the pantheon — a permanent memorial. **Ask for explicit verbal authorization first** (see the rule below). |
 | `plant.gift` | (no fields) | Mark THIS plant as gifted (reversible by the owner). **Ask for explicit verbal authorization first.** |
-| `substrate.refresh` | `refreshedOn` (required), `charged` (optional) | Records that the plant's medium was renewed on a given calendar date. **Omit `plantId`** — your token is pinned to one plant. Omit `charged` to let the engine derive it from the mix; set it explicitly only when you actually know the medium's nutrient state. |
+| `substrate.refresh` | `refreshedOn` (required), `charged` (optional) | Records that the plant's medium was renewed on a given calendar date. **Destructive** — see below. **Omit `plantId`** — your token is pinned to one plant. Omitting `charged` does **not** preserve whatever charge state was recorded before: it clears it to NULL ("derive from the mix"). Set it explicitly only when you actually know the medium's nutrient state. |
+
+**A REPOT `care.done` requires three more fields, and every other task forbids them — along with a
+fourth, `refreshedOn`.** When `task` is `REPOT`, `care.done` also requires `potSizeCm`, `soilMix` and
+`charged`: send all three explicitly, never omit one, or the request is refused with a 400. The pot and
+the mix physically changed, and the engine's crowding ratio and fertilize floor are computed from what
+they changed *to* — a repot report with no opinion on either is not a fact the engine can use. You may
+also send `refreshedOn` (a calendar date) if the substrate itself was renewed on a different day than the
+repot; omit it and the repot's own `occurredOn` is used instead. On every other task, all four fields —
+`potSizeCm`, `soilMix`, `charged`, `refreshedOn` — are refused outright, not merely ignored.
+
+**Both a REPOT `care.done` and `substrate.refresh` are DESTRUCTIVE to this plant's soil-sensor history —
+not additive.** Renewing the substrate, on either path, clears the pot's stored calibration anchors and
+retracts every derived soil-wetness reading from that date forward. This is the correct, intended
+consequence of the medium physically changing — a stored reading computed against the old fill describes a
+pot that no longer exists — but it means a mis-dated or casual completion silently discards real sensor
+history the owner may still want. Propose either only when the medium genuinely changed, and say so
+plainly in your summary.
 
 **`care.postpone` has two shapes, and each one forbids the other's field.** For every task **except**
 `REPOT`, send `postponeToOn` — the calendar day the task moves to, which must be strictly after
